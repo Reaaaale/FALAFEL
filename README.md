@@ -15,6 +15,12 @@ See [C6 lab build, provisioning and acceptance test](docs/c6-relay-transport.md)
 
 ## Build and test
 
+The five official profiles are `mac_simulator`, `c6_lab`, `c6_mtls_lab`,
+`s3_graphics` and the explicitly **unavailable** `s3_device`. Use
+`python3 tools/build_profile.py <profile>` to configure/build an available profile.
+See [profile commands, CMake boundaries, CI and measured regressions](docs/build-profiles.md).
+The S3 graphics demo remains separate; no integrated S3 device firmware exists.
+
 ```sh
 cmake -S . -B build/tests -G Ninja -DFALAFEL_ENABLE_SANITIZERS=ON
 cmake --build build/tests
@@ -22,6 +28,7 @@ ctest --test-dir build/tests --output-on-failure
 
 cmake -S simulator -B build/simulator -G Ninja
 cmake --build build/simulator
+ctest --test-dir build/simulator --output-on-failure
 ```
 
 The simulator configure downloads pinned LVGL 9.4.0 and requires SDL2. Core

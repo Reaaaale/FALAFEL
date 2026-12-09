@@ -2,7 +2,6 @@ cmake_minimum_required(VERSION 3.24)
 
 project(falafel_simulator LANGUAGES C)
 
-include(FetchContent)
 
 find_package(SDL2 CONFIG REQUIRED)
 find_package(Threads REQUIRED)
@@ -34,13 +33,7 @@ set(LV_BUILD_SET_CONFIG_OPTS OFF CACHE BOOL "Use falafel lv_conf.h" FORCE)
 set(CONFIG_LV_BUILD_DEMOS OFF CACHE BOOL "Do not build LVGL demos" FORCE)
 set(CONFIG_LV_BUILD_EXAMPLES OFF CACHE BOOL "Do not build LVGL examples" FORCE)
 
-FetchContent_Declare(
-    lvgl
-    URL https://github.com/lvgl/lvgl/archive/refs/tags/v9.4.0.tar.gz
-    URL_HASH SHA256=932c864de98431b38c5758a87f1de12bbee7b76943b8312bcf13d2f29ac14627
-    DOWNLOAD_EXTRACT_TIMESTAMP FALSE
-)
-FetchContent_MakeAvailable(lvgl)
+include(../cmake/lvgl_host.cmake)
 
 # The 24-frame/280ms target needs the GUI renderer optimized even in debug
 # builds. Keep symbols, assertions and sanitizer instrumentation; this changes

@@ -1,6 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
 project(falafel_graphics_host C)
-include(FetchContent)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 set(FALAFEL_ASSET_PYTHON "${Python3_EXECUTABLE}" CACHE FILEPATH "Python with S3 asset requirements installed")
 option(FALAFEL_ENABLE_SANITIZERS "Enable ASan/UBSan" OFF)
@@ -12,10 +11,7 @@ set(LV_BUILD_CONF_PATH "${CMAKE_CURRENT_SOURCE_DIR}/lv_conf.h" CACHE STRING "" F
 set(LV_BUILD_SET_CONFIG_OPTS OFF CACHE BOOL "" FORCE)
 set(CONFIG_LV_BUILD_DEMOS OFF CACHE BOOL "" FORCE)
 set(CONFIG_LV_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
-FetchContent_Declare(lvgl
-    URL https://github.com/lvgl/lvgl/archive/refs/tags/v9.4.0.tar.gz
-    URL_HASH SHA256=932c864de98431b38c5758a87f1de12bbee7b76943b8312bcf13d2f29ac14627)
-FetchContent_MakeAvailable(lvgl)
+include(../../../cmake/lvgl_host.cmake)
 target_compile_options(lvgl PRIVATE -O2)
 set(repo "${CMAKE_CURRENT_SOURCE_DIR}/../../..")
 set(root "${repo}/simulator/assets/falafel_sprites/falafel_sprites")

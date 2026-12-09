@@ -96,6 +96,12 @@ as a secondary guard; it is not secret storage.
 
 ## Local software reproduction
 
+The official `c6_mtls_lab` build entry point, external local-defaults option
+and foundation regression results are documented in [build profiles](build-profiles.md).
+It selects the existing overlays; the configuration/deployment procedure below
+remains applicable. CI now executes the mTLS probe suite and C6/simulator host
+integration; hosted-run results still need confirmation.
+
 Use the existing pinned dependencies/SDK environment; downloads may be required
 for fresh CMake trees. Build the simulator first to enable the C6/SDL integration.
 

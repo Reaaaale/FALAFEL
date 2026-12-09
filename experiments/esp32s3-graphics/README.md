@@ -1,5 +1,13 @@
 # ESP32-S3 graphics-only demo
 
+Official build profile: `s3_graphics`; use
+`python3 tools/build_profile.py s3_graphics -DFALAFEL_ASSET_PYTHON="$PWD/build/s3-assets-env/bin/python"`
+after the prerequisites below. It uses a fresh `build/profiles/s3_graphics`
+and its own sdkconfig. The project remains here, with unchanged GUI, assets,
+partitions and default draw-buffer policy. `s3_device` is explicitly unavailable.
+See [build foundation verification and host CI](../../docs/build-profiles.md).
+The profile does not make current sram-v5 physically verified.
+
 Software verification updated 2026-12-09. The user confirms opaque-v3 now works well on the
 Waveshare ESP32-S3-Touch-AMOLED-2.16: nine supplied traces report **527–543 ms**,
 all with 24 frame steps. The user then requested a larger character and text and

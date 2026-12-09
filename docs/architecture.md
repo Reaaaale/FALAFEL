@@ -4,6 +4,15 @@ Last updated: 2026-12-09
 
 ## Current status
 
+2026-12-09 — Build-foundation milestone implemented and locally verified.
+Five official profiles select existing projects; `s3_device` is unavailable.
+Host dependency pins and portable persistence source declarations are shared,
+with separate LVGL/platform configurations. Runtime/API/protocol/storage formats,
+GUI/assets/swipe timing, directories and partitions are unchanged. CI now
+executes simulator GUI/navigation/E2EE, S3 host, mTLS and Noise checks, including
+sanitizer variants and a macOS simulator job. Hosted CI has not yet run.
+See [commands, baseline, actual results and limitations](build-profiles.md).
+
 2026-12-09 — Prepared the S3-only **sram-v5** draw-buffer experiment. Two
 480×50 RGB565 buffers (96,000 raw bytes total) move to internal DMA-capable SRAM;
 the 428px stage, 24px labels, 72 sprites, 24-step turns and three personalities
@@ -229,6 +238,10 @@ cryptography, relay implementation, protocol or mailbox format.
 
 ## Implemented features
 
+- Official profile build helper with explicit unavailable-S3 rejection and
+  external mTLS build enforcement; shared host dependency pins and portable
+  persistence source definitions. Separate desktop/S3 pipelines retained.
+
 - Three 24-frame outfits with rear-view switching and deferred application state.
 
 - Opposite left/right cyclic GUI rotation with retained frame orientation,
@@ -276,6 +289,13 @@ cryptography, relay implementation, protocol or mailbox format.
   backend, explicit unpair, and optional local identity rotation.
 
 ## Verified functionality
+
+- Build foundation: core 21/21 normal + 21/21 ASan/UBSan, simulator 7/7
+  normal (isolated rerun) + 7/7 sanitized, S3 host 2/2 normal + 2/2 sanitized,
+  standalone Noise 1/1. Core totals include Noise interoperability and C6/SDL.
+  C6 lab, representative external mTLS and S3 cross-build/partition fit pass
+  with IDF 5.5.6. Source multisets and generated host assets match baseline;
+  partition tables are unchanged. No hardware run is claimed.
 
 - 2026-11-16: normal and ASan/UBSan simulator builds/full suites pass 4/4 each.
   Draw-level checks cover all adjacent outfit transitions, frame-12 switching,
@@ -374,6 +394,12 @@ have been verified locally but have not yet run in GitHub Actions.
 
 ## Current architecture
 
+Build declarations now share only host Mbed TLS/LVGL pins and portable
+persistence sources under `cmake/`. Root tests, simulator, C6 IDF components and
+S3 graphics retain their own targets and platform configurations. The profile
+helper dispatches to those projects without a runtime/service extraction.
+See [the build boundary inventory](build-profiles.md#cmake-boundaries).
+
 The S3 experiment now starts display/touch through public BSP lower-level APIs
 and the LVGL adapter in `graphics_display.c`, preserving vendor panel/touch
 settings while selecting internal or PSRAM draw storage. The adapter owns the
@@ -419,6 +445,12 @@ off-thread. History stores durable send intents before enqueue and idempotent
 receive effects before consume; replay archive persists before active-slot reuse.
 
 ## Known bugs and limitations
+
+- Normal GUI smoke hit a 273 ms heartbeat gap during concurrent heavy builds;
+  the full isolated rerun passed unchanged. Timing under host contention remains
+  sensitive. Hosted workflow/Linux results are pending; no embedded CI bootstrap
+  is introduced. `s3_device` remains unavailable; current sram-v5 hardware and
+  physical mTLS acceptance remain open. See [measured build results](build-profiles.md).
 
 - The sram-v5 and PSRAM-control variants are software verified only. Moving
   96,000 raw buffer bytes to internal SRAM trades internal heap headroom for a
@@ -515,6 +547,10 @@ receive effects before consume; replay archive persists before active-slot reuse
 
 ## Pending tasks
 
+- Review and run the expanded hosted CI after explicit publication; verify
+  Ubuntu/macOS timing behavior and prepare a separately validated pinned IDF CI
+  bootstrap if requested. Unified GUI/service extraction are later milestones.
+
 - Measure the SRAM draw-buffer trial physically against large-v4 and the OFF
   PSRAM control; verify startup audit and internal heap under repeated swipes.
 
@@ -540,7 +576,12 @@ receive effects before consume; replay archive persists before active-slot reuse
 
 ## Next recommended development step
 
-Current priority: manually try `build/s3-graphics-sram` using the demo guide's
+Current refactoring priority: review this bounded milestone and confirm the
+expanded hosted CI after an explicitly authorized push/PR. Do not start unified
+GUI porting, messaging-service extraction or an S3 device firmware automatically.
+The following hardware/security work remains separate.
+
+Separate hardware follow-up: manually try `build/s3-graphics-sram` using the demo guide's
 `app-flash monitor` command. Require `DRAW_BUFFERS verified=internal_dma count=2
 rows=50 bytes_each=48000` and `Home ready: sram-v5`. Check unchanged appearance,
 both swipe directions and all personalities; collect at least six warm 24-step
@@ -570,6 +611,11 @@ Then integrate protected identity/task/network adapters and validate S3,
 stack/PSRAM, real capacity and endurance.
 
 ## Last completed milestone
+
+2026-12-09 — Build foundation: official profiles, selective CMake sharing and
+expanded executable host CI checks. Local normal/sanitized suites and C6/S3
+cross-builds pass; hosted CI and hardware acceptance remain pending. No commit,
+push or flash. See [verification details](build-profiles.md).
 
 2026-12-09 — SRAM/PSRAM-control S3 experiment prepared and software verified:
 2/2 normal and 2/2 sanitized host tests, both S3 builds/partition fit, identical

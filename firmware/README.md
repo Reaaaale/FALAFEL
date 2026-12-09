@@ -68,6 +68,13 @@ the version. The installed Python is 3.14.6 in the local idf5.5_py3.14_env venv.
 
 ## Compile ESP32-C6
 
+The official `c6_lab` and `c6_mtls_lab` profiles select this existing project
+with the documented overlays and a build-local sdkconfig. Use
+`python3 tools/build_profile.py c6_lab`; mTLS requires an external `-B`, external
+PEMs and local network settings. See [all profile commands and current build
+verification](../docs/build-profiles.md). `s3_graphics` is a separate demo;
+`s3_device` is unavailable. These profiles do not provision or flash devices.
+
 ```sh
 bash tools/with-idf-5.5.6.sh idf.py -C firmware \
   -B "$PWD/build/sec002/firmware-c6" -DIDF_TARGET=esp32c6 \

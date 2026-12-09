@@ -1,5 +1,10 @@
 # Firmware components
 
+The active `falafel_persistence` component now consumes the five portable
+sources from `cmake/shared_sources.cmake`, also used by root host tests and
+simulator messaging. IDF still owns its Mbed TLS/NVS requirements; legacy
+components remain in place. See [build boundaries](../../docs/build-profiles.md).
+
 `falafel_persistence` compiles unchanged shared crypto, offline envelope,
 mailbox, v2 link and history modules. `falafel_storage` implements their callbacks on a
 dedicated NVS partition. See [storage design](../../docs/embedded-storage.md) and

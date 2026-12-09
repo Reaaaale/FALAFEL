@@ -12,16 +12,8 @@ option(FALAFEL_ENABLE_SANITIZERS
 
 enable_testing()
 find_package(Threads REQUIRED)
-include(FetchContent)
-
-set(ENABLE_PROGRAMS OFF CACHE BOOL "Disable Mbed TLS programs" FORCE)
-set(ENABLE_TESTING OFF CACHE BOOL "Disable Mbed TLS tests" FORCE)
-FetchContent_Declare(mbedtls
-    URL https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.7/mbedtls-3.6.7.tar.bz2
-    URL_HASH SHA256=a7e8bcbec0e6f761b4af24f25677626b35f762f68eef79c08677a363212d11f6
-    DOWNLOAD_EXTRACT_TIMESTAMP FALSE
-)
-FetchContent_MakeAvailable(mbedtls)
+include(cmake/mbedtls_host.cmake)
+include(cmake/shared_sources.cmake)
 add_library(falafel_tls STATIC shared/network/falafel_tls.c)
 target_include_directories(falafel_tls PUBLIC shared/include)
 target_link_libraries(falafel_tls PUBLIC MbedTLS::mbedtls MbedTLS::mbedx509 MbedTLS::mbedcrypto)
@@ -51,7 +43,7 @@ target_link_libraries(falafel_app PUBLIC
     falafel_protocol
 )
 
-add_library(falafel_crypto STATIC shared/crypto/falafel_crypto_mbedtls.c)
+add_library(falafel_crypto STATIC ${FALAFEL_CRYPTO_SOURCE})
 target_include_directories(falafel_crypto PUBLIC shared/include)
 target_link_libraries(falafel_crypto PUBLIC MbedTLS::mbedcrypto)
 
@@ -181,7 +173,7 @@ if(TARGET test_transport_e2e)
     set_tests_properties(transport_end_to_end PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR} TIMEOUT 20)
 endif()
 
-add_library(falafel_async_e2ee STATIC shared/e2ee/falafel_async_e2ee.c)
+add_library(falafel_async_e2ee STATIC ${FALAFEL_ASYNC_SOURCE})
 target_link_libraries(falafel_async_e2ee PUBLIC falafel_crypto)
 add_executable(test_async_e2ee test/test_async_e2ee.c)
 target_link_libraries(test_async_e2ee PRIVATE falafel_async_e2ee)
@@ -226,7 +218,7 @@ if(FALAFEL_ASYNC_NOISE_INTEROP)
     add_test(NAME async_noise_interop COMMAND test_async_interop)
 endif()
 
-add_library(falafel_mailbox STATIC shared/e2ee/falafel_mailbox.c)
+add_library(falafel_mailbox STATIC ${FALAFEL_MAILBOX_SOURCE})
 target_link_libraries(falafel_mailbox PUBLIC falafel_async_e2ee)
 if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU")
     target_compile_options(falafel_mailbox PRIVATE -Wall -Wextra -Werror)
@@ -252,7 +244,7 @@ if(UNIX)
     add_test(NAME mailbox_persistence COMMAND test_mailbox)
 endif()
 
-add_library(falafel_mail_link STATIC shared/e2ee/falafel_mail_link.c)
+add_library(falafel_mail_link STATIC ${FALAFEL_MAIL_LINK_SOURCE})
 target_link_libraries(falafel_mail_link PUBLIC falafel_mailbox)
 if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU")
     target_compile_options(falafel_mail_link PRIVATE -Wall -Wextra -Werror)
@@ -278,7 +270,7 @@ endif()
 
 # Compile the actual ESP-IDF adapter on the host against a fault-injectable API
 # model. The model tests adapter/recovery logic, NOT physical NVS atomicity.
-add_library(falafel_history STATIC shared/storage/falafel_history.c)
+add_library(falafel_history STATIC ${FALAFEL_HISTORY_SOURCE})
 target_link_libraries(falafel_history PUBLIC falafel_mailbox)
 add_executable(test_storage_espidf
     test/test_storage_espidf.c test/storage_nvs_model/nvs_model.c

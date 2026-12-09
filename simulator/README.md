@@ -30,6 +30,12 @@ Software normal/sanitized checks pass; physical mTLS is not yet tested.
 
 ## Build and run
 
+Official profile: `python3 tools/build_profile.py mac_simulator` (default build
+`build/profiles/mac_simulator`). Existing manual commands below remain valid.
+See [build profiles and verification](../docs/build-profiles.md) for all seven
+executed CTests, sanitizer commands and Ubuntu/macOS CI coverage. Desktop LVGL
+configuration and PNG assets stay separate from the S3 graphics project.
+
 ```sh
 cmake -S simulator -B build/simulator -G Ninja
 cmake --build build/simulator

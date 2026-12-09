@@ -1,5 +1,39 @@
 # Falafel development changelog
 
+## 2026-12-09 — Build-foundation refactoring, milestone 1
+
+- Components: root/simulator/S3-host CMake, IDF persistence source declaration,
+  shared CMake modules, profile helper, GitHub Actions and related build/status docs.
+- Defined `mac_simulator`, `c6_lab`, `c6_mtls_lab`, `s3_graphics`; `s3_device`
+  fails explicitly as unavailable. Existing projects/defaults are reused, with
+  build-local sdkconfig, optional external local overlays and external mTLS builds.
+- Centralized host Mbed TLS and LVGL archive pins and the five portable persistence
+  sources. Kept desktop/S3 LVGL configs, pipelines, platform targets and IDF
+  dependencies separate. No runtime, public API, wire/storage format, GUI, assets,
+  swipe timing, partition or directory-layout change; no legacy removal.
+- CI retains GCC/Clang/core sanitizers, enables asynchronous Noise interop,
+  executes all simulator tests plus C6/SDL and mTLS probes on Ubuntu normal/
+  sanitized and macOS normal. Adds executable S3-host normal/sanitized and Noise
+  jobs; empty CTest selections fail. No unvalidated IDF hosted bootstrap added.
+- Baseline executed: root 19/19, optional Noise interop 1/1, simulator 7/7,
+  S3 host 2/2. Socket-denied sandbox attempts passed on authorized reruns.
+- Final local execution: root 21/21 normal + 21/21 ASan/UBSan including C6/SDL
+  and Noise; simulator 7/7 normal (isolated rerun) + 7/7 sanitized; S3 host 2/2
+  in both variants; standalone Noise 1/1. No sanitizer diagnostics. One normal
+  GUI smoke failed heartbeat under heavy concurrent compilation, then the whole
+  isolated suite passed without changes. This timing sensitivity remains recorded.
+- IDF 5.5.6: C6 lab, C6 mTLS and S3 builds/partition fit pass. mTLS used external
+  disposable credentials and synthetic nonempty settings, with actual network/
+  mailbox/TLS symbols verified in ELF. Empty-config optimized build was not
+  accepted as full-runtime evidence. Partition binaries and generated host asset
+  sources match previous/baseline outputs; compiled source multisets unchanged.
+- Profile routing/validation cases and workflow YAML parsing executed; hosted CI,
+  Linux jobs and device tests were not run. No flash, serial operation, commit/push.
+- Build commands, complete results and open CI/hardware work:
+  [build profiles](build-profiles.md). Updated root, simulator, firmware/components,
+  S3 and mTLS guides, architecture and project status. Protocol/security/deployment
+  documents otherwise retain their existing implementation-specific content.
+
 ## 2026-12-09 — Internal SRAM draw-buffer experiment
 
 - Components: isolated S3 startup/display policy, CMake configuration, host GUI
