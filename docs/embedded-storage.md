@@ -153,8 +153,10 @@ Executed 2026-11-01: normal and ASan/UBSan root suites passed **16/16 each**:
   active mailbox slots; existing TCP/E2EE regressions also pass.
 
 C6 cross-build passed with ESP-IDF 5.5.2: **0x2d660-byte** firmware fits its
-0xf0000 factory partition. No device was flashed. S3 toolchain is not installed;
-its build was not attempted. See [build commands](../firmware/README.md).
+0xf0000 factory partition. No device was flashed. The S3 storage build was not
+attempted. The S3 toolchain was subsequently installed for the separate
+[graphics-only demo](../experiments/esp32s3-graphics/README.md) on 2026-12-07;
+this does not validate storage on S3. See [storage build commands](../firmware/README.md).
 
 Before hardware approval, add/run a disposable-data device harness and verify:
 

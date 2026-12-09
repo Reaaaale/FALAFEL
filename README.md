@@ -151,8 +151,19 @@ identity; fixture key-file compromise exposes history. See
 and mixed relay mode remain available for existing tests; the GUI does not use
 them as a messaging fallback. Noise-C pairing/live-IK experiments remain separate.
 
-The future target is an as-yet-unselected ESP32-S3 touch-display board. No board
-pins or drivers are assumed, and `firmware/sdkconfig` is untouched by this MVP.
+A separate [graphics-only S3 demo](experiments/esp32s3-graphics/README.md) now
+cross-builds for the user-confirmed Waveshare ESP32-S3-Touch-AMOLED-2.16
+(CO5300 480 × 480, CST9220 touch, 16 MiB flash/8 MiB PSRAM). It reuses Home,
+72 sprites and swipe rotation without networking or messaging. After the user's
+first hardware runs were too slow, the opaque-v3 demo reached user-reported
+527–543 ms turns with all 24 frame steps and acceptable visuals. The new
+`build/s3-graphics-large` profile enlarges Falafel about 30%, labels from 16 to
+24px, and the envelope/dots. Native opaque RGB565/LZ4 sprites, one-frame cache
+and zero temporary layers are retained; source/simulator assets are unchanged.
+The 2,262,832-byte image and normal/sanitized layout/decoder/input tests pass.
+Six user-supplied large-v4 hardware traces now report 778–802 ms, all with 24
+steps/105 flushes; warm post-run heap readings stabilize. Final panel scanout,
+visual/readability approval and endurance remain open; see the linked evidence. No agent flash occurred, and C6 firmware is unchanged.
 
 An experimental ESP-IDF NVS backend implements existing mailbox/history callbacks
 without format changes. C6 cross-build and normal/sanitized host recovery tests
@@ -199,4 +210,4 @@ memory estimates and the GUI smoke test are in
 [the simulator guide](simulator/README.md). Messaging uses the E2EE worker;
 protocol, relay implementation and cryptography are unchanged. The converter reads
 the shared PNG canvas dimensions; 466 × 466 is the current simulator size, not
-a final hardware display choice.
+the selected 480 × 480 S3 demo display resolution.

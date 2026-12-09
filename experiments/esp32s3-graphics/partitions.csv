@@ -1,0 +1,3 @@
+# Graphics-only 16 MiB layout; no OTA, credentials or message storage.
+# Name, Type, SubType, Offset, Size
+factory, app, factory, 0x10000, 0xFF0000

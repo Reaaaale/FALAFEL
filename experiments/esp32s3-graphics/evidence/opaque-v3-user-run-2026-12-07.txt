@@ -1,0 +1,17 @@
+Source: user-provided physical Waveshare S3 log, 2026-12-07.
+Build: opaque-v3, original small 329px logical stage, 16px personality label.
+User confirms the rotation is now satisfactory. These logs are not large-v4 data.
+release_to_render_ms excludes final asynchronous DMA completion and panel scanout.
+
+I (11448) falafel_graphics: ROTATION release_to_render_ms=527 frame_steps=24 render_ms=508 flush_wait_ms=27 flushes=80 under_1s=yes
+I (12211) falafel_graphics: free internal=293335 PSRAM=8186848 largest PSRAM=8126464 minimum total=8263764
+I (13230) falafel_graphics: ROTATION release_to_render_ms=529 frame_steps=24 render_ms=509 flush_wait_ms=28 flushes=80 under_1s=yes
+I (14341) falafel_graphics: ROTATION release_to_render_ms=543 frame_steps=24 render_ms=519 flush_wait_ms=30 flushes=80 under_1s=yes
+I (15823) falafel_graphics: ROTATION release_to_render_ms=543 frame_steps=24 render_ms=519 flush_wait_ms=32 flushes=80 under_1s=yes
+I (16598) falafel_graphics: ROTATION release_to_render_ms=527 frame_steps=24 render_ms=508 flush_wait_ms=27 flushes=80 under_1s=yes
+I (22211) falafel_graphics: free internal=293335 PSRAM=8186848 largest PSRAM=8126464 minimum total=8263764
+I (25001) falafel_graphics: ROTATION release_to_render_ms=530 frame_steps=24 render_ms=509 flush_wait_ms=28 flushes=80 under_1s=yes
+I (25972) falafel_graphics: ROTATION release_to_render_ms=543 frame_steps=24 render_ms=519 flush_wait_ms=30 flushes=80 under_1s=yes
+I (28129) falafel_graphics: ROTATION release_to_render_ms=543 frame_steps=24 render_ms=519 flush_wait_ms=32 flushes=80 under_1s=yes
+I (28821) falafel_graphics: ROTATION release_to_render_ms=529 frame_steps=24 render_ms=508 flush_wait_ms=26 flushes=80 under_1s=yes
+I (32211) falafel_graphics: free internal=293335 PSRAM=8186848 largest PSRAM=8126464 minimum total=8263764

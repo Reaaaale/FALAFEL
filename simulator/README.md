@@ -159,7 +159,8 @@ files are build dependencies. The older `falafel.png`, `falafel_rotation/` and
 All supplied canvases are currently 466 × 466 RGBA8. The converter reads their
 actual dimensions and requires a common canvas across outfits, without fixing
 them to 466px. This is an asset/simulator size, **not a selected hardware display**;
-the circular device model and final display resolution remain undecided.
+the separate Waveshare demo selects a 480 × 480 panel, while this source canvas
+and the simulator default remain 466px.
 At the default 466px diameter the source canvases share one uniform scale into a 320 × 320 stage, with original
 transparent margins and no per-outfit resizing or cropping. The common stage
 is centered 32px below the screen center (28px below the earlier layout), leaving
@@ -285,7 +286,16 @@ and measure suitable PSRAM/allocation and display buffers, and benchmark PNG
 decoding and circular clipping. The desktop 8 MiB heap is not an embedded RAM
 budget. Lower-resolution assets, another image format or worker-assisted
 single-frame decoding may be necessary to retain the 280 ms playback target on the
-board. No ESP32-S3 compilation, physical display or touch verification is claimed.
+board. A separate [graphics-only Waveshare S3 demo](../experiments/esp32s3-graphics/README.md)
+now cross-builds with the same Home/theme and all 72 source frames. After the
+user reported ~20-second PNG turns and several-second alpha/LZ4 turns, the small
+opaque-v3 reached user-reported 527–543 ms turns. The new device-only large-v4
+profile uses a 428px logical stage (~30% larger), 24px labels, larger envelope/dots
+and a 192 KiB one-frame cache, with opaque native RGB565/LZ4 and no software mask.
+The simulator retains its original layout/PNG configuration. Large-profile tests
+pass normal/sanitized. Six supplied enlarged S3 traces now report 778–802 ms,
+24 steps/105 flushes and stable warm heap readings; final scanout, readability
+approval and endurance checks remain separate.
 The Noise K network protocol/provider and relay remain unchanged; local mailbox
 retirement and the v2 persistence marker are described above.
 

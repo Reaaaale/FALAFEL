@@ -1,5 +1,153 @@
 # Falafel development changelog
 
+## 2026-12-07 — Record large-v4 physical timing evidence
+
+- Preserve the user's boot/run excerpt in the device demo evidence directory.
+  Six ROTATION samples validate large-v4 at 778–802 ms (mean 790.3 ms), every
+  sample with 24 frame steps, 105 flushes and under_1s=yes. Render time 761–784 ms,
+  explicit flush waits 0–3 ms. This is release-to-render submission, not an
+  independent final-DMA/scanout measurement.
+- Boot identifies 8 MiB PSRAM, QIO, CST9220 chip 0x9220 and 480×480 touch.
+  Internal heap drops transiently during warmup, then recovers; final four heap
+  snapshots over 30 s are identical (293,275 B internal, 8,117,216 B PSRAM,
+  7,995,392 B largest PSRAM block, 8,124,368 B minimum total). No long-run leak
+  freedom or endurance claim follows from this short sample.
+- Checked warning origins in installed IDF/BSP sources: external CO5300 init
+  list, I2C internal-pull-up-disabled advisory, and disabled LVGL gesture engine
+  while shared Home uses pointer-based swipes. No driver/config change needed
+  on the evidence provided; external pull-ups are not electrically verified.
+- Verification: parsed/asserted all six rotations and stable final four heap
+  records; documentation consistency/links and git diff --check pass. This is
+  an evidence/documentation update; no code change or firmware test/build rerun.
+  Updated demo/root/simulator guides, architecture, project status and changelog.
+  No agent hardware access, flash, commit/push, C6/relay/crypto changes.
+- Remaining: visual/readability/all-outfit approval, final scanout, cold-start,
+  peak stack/heap and extended stability acceptance. Next: finish those checks
+  on the already running firmware; no further flash is required for these logs.
+
+## 2026-12-07 — Larger S3 character and readable controls
+
+- User accepts opaque-v3 and supplies nine 527–543 ms traces, all with 24 steps
+  and 80 flushes. Preserve the supplied evidence; three identical heap samples
+  show no drift in that short window, not endurance or final-scanout proof.
+- User selected +30–35%. Implement ~30% larger character (428px logical stage
+  vs 329), personality text 16→24px, envelope 44×40→56×48 with 22px symbol and
+  dots 5→7px. Rebalance stage/envelope/title/dots with space for the chef hat,
+  taxi and pencil. Keep palette/type family and all animation semantics.
+- Add `main/graphics_layout.h` shared by C placement and Python resampling, with
+  build dependencies/generated guards. Native 288×293 opaque RGB565/LZ4 crop at
+  (70,43), 192 KiB one-frame cache; no runtime scale/alpha/circular layers.
+  Changes are confined to the device demo; simulator/shared behavior is unchanged.
+- Verification: actual S3 compile/size PASS, 2,262,832-byte image with 14,448,848
+  bytes free; sprite payload 1,571,726 bytes and decoded frame 168,768 bytes.
+  Partition is unchanged. Normal/ASan+UBSan host tests 1/1 each PASS for all 72
+  decoder hashes, six 24-frame turns, rear swap/bounds/busy policy, instrumentation
+  (including emulated slow flush), crop/scale, actual font/control sizes, every
+  crop/control/title/dot inside the circle and conservative nonoverlap gaps.
+  Host turns use 24 decodes, zero temporary layers, 105 flushes/~4.23 MB payload
+  (increased from ~2.55 MB). No S3 speed prediction is reported as measured.
+- Inspected real-render captures of all outfits and a before/after comparison.
+  ELF links fonts 22/24 and graphics/LZ4, without radio/TLS/Falafel crypto/mailbox/
+  relay symbols. No sanitizer diagnostics; existing host duplicate-library warning
+  remains. `git diff --check` passes. Demo/root/simulator guides, architecture,
+  project status and changelog updated after verification.
+- New build `build/s3-graphics-large`, boot marker `large-v4`; accepted small
+  binary retained as `build/s3-graphics-opaque-v3-baseline.bin`. No C6/relay/crypto
+  changes or agent flash/commit/push. Larger layout physical fit, readability and
+  retained sub-second speed are pending. Next: manual app update and fresh logs.
+
+## 2026-12-07 — Opaque S3 sprites and sub-second acceptance diagnostics
+
+- User reports alpha/LZ4 still takes a few seconds and requests <1 s while keeping
+  24 frames. Instrumented baseline has 151 temporary layer opens/turn, 126 flushes
+  and 5,415,570 transferred bytes despite only 24 sprite decodes.
+- Demo tooling now composites original alpha onto the actual shared flat theme
+  color at build time, then RGB565/LZ4 encodes one common 223×228 crop at (53,31)
+  in the same 329px stage. Scale, body placement and all 72 poses are preserved.
+  Theme dependency/guard prevents stale background rectangles. Source PNGs stay
+  unchanged; the S3 adapter alone overrides default image fit/position.
+- Disable software circular clipping on this fixed-layout device demo, removing
+  temporary ARGB layers and runtime alpha blending. Reduce cache to 128 KiB,
+  one decoded 101,688-byte frame. No driver/bus clock change or frame skipping.
+- Add optional demo observer and per-swipe serial `ROTATION` diagnostics with
+  release-to-render time, frame steps, render time, flush-wait time and flushes.
+  `under_1s` describes software render submission; final DMA/scanout is excluded.
+- Verification: actual S3 build/size PASS, 1,712,000-byte app with 14,999,680 bytes
+  free and byte-identical partition table. Sprite payload 1,075,458 bytes.
+  Normal/ASan+UBSan host tests 1/1 each PASS: all 72 C-decoder hashes/background
+  pixels, crop offsets/native scale, six complete turns with correct rear outfit
+  switch/bounds/busy policy, exactly 24 sprite decodes/turn, zero temporary layer
+  opens, one-frame cache and ~2.55 MB/80 flushes per turn. Timing test reports
+  280 ms with no virtual delay and 1,725 ms with emulated 20 ms flush stalls,
+  retaining all 24 steps; these are instrumentation tests, not S3 timings.
+- Inspected actual renderer captures for all outfits and compared them with alpha
+  captures: placement retained, only small expected color-rounding differences.
+  ELF has graphics/LZ4/observer symbols and no radio/TLS/Falafel crypto/mailbox/
+  relay/controller symbols. `git diff --check` passes; duplicate-library host
+  warnings remain, no sanitizer diagnostics.
+- Updated demo/root/simulator guides, architecture, project status and changelog.
+  No C6/relay/crypto changes or agent flash/commit/push. New build is
+  `build/s3-graphics-opaque`; prior alpha binary preserved in ignored build output.
+  Actual <1 s visible completion, heap/stack and panel acceptance remain pending.
+  Next: app-only manual update, verify opaque-v3 marker and collect ROTATION logs.
+
+## 2026-12-07 — Fix S3 swipe rendering bottleneck (hardware retest pending)
+
+- User reports initial physical S3 turns take about 20 seconds. Instrumented
+  host reproduction found 151 PNG opens per 24-frame turn with cache disabled
+  and 50-line partial buffers; the initial software-only checks missed this cost.
+- Added demo-local, pinned Pillow/LZ4 asset tooling. All 72 original PNGs remain
+  unchanged; one common Lanczos resize produces 329px RGB565 plus 8-bit alpha,
+  compressed as LVGL-native LZ4. Native scale=256 removes runtime scaling.
+- Retain one decoded frame with a 384 KiB cache across partial draws; decoded
+  frames are 324,723 bytes each, with transient replacement memory additional.
+  LodePNG is disabled in this demo. Fresh build/config paths avoid stale PNG
+  settings; a compile guard rejects incompatible decoder/color configurations.
+- Sprites shrink from 8,125,811 to 1,383,640 bytes. S3 image is 2,019,520 bytes,
+  with 14,692,160 bytes free in the unchanged partition. Existing installed demo
+  can use app-only flash. The slow baseline binary remains in ignored build output.
+- Verification: actual S3 build/size/partition checks PASS; normal and ASan/UBSan
+  host CTest 1/1 each PASS, including actual LVGL C LZ4 decode/hash checks of all
+  72 frames, rendered 24-frame order/rear outfit swap, pointer/busy/bounds, native
+  scale and exactly 24 sprite decodes/turn with bounded cache. Rebuilt simulator
+  GUI regressions pass 4/4 normal. Visually inspected real renderer captures for
+  all three outfits. No sanitizer diagnostics; host
+  duplicate-library warnings persist. ELF contains LZ4 and no LodePNG or network/
+  Falafel crypto/mailbox/relay/controller symbols. `git diff --check` passes.
+- Updated demo/root/simulator guides, architecture, project status and changelog.
+  Shared Home has only an asset-policy comment correction; behavior is unchanged.
+  No C6/relay/crypto changes or agent flash/commit/push. The optimized build is
+  not physically tested: next update it manually and measure timing/heap/stack.
+
+## 2026-12-07 — Waveshare ESP32-S3 graphics demo (software verified)
+
+- Identified the purchased ESP32-S3-Touch-AMOLED-2.16 from the user's link/model
+  confirmation, manufacturer pinout and official LVGL example. Added isolated
+  `experiments/esp32s3-graphics` with IDF 5.5.6, LVGL 9.4.0, BSP 2.0.1 and locked
+  transitive components. Added Xtensa tools to the existing isolated environment.
+- Reused unchanged shared Home/theme and 72 original sprites. Graphics-only
+  bootstrap excludes message cache/keyboard/menu/workers; the envelope is inert.
+  CO5300/touch use vendor drivers and orientation, with no custom GPIO guesses.
+  Use the adapter error-code lock API to avoid the BSP boolean conversion issue.
+- Configured RGB565 partial PSRAM buffers, libc/PSRAM allocation, one draw unit,
+  zero decoded cache and flash-resident compressed assets. Dedicated 16 MiB
+  single-app layout fits the 8,790,000-byte image with 7,921,680 bytes free.
+  Original PNGs total 8,125,811 bytes; no verified optimized pipeline was present.
+- Preserved left/right directions, full 24-frame sequences, rear-frame-12 outfit
+  switch, retained pose, bounds and busy/vertical gesture behavior.
+- Verification: actual S3 build and size/partition checks PASS; new RGB565
+  partial-render/pointer host CTest 1/1 normal + 1/1 ASan/UBSan PASS; existing GUI
+  CTests 4/4 normal + 4/4 sanitized PASS. All 72 PNG CRC/header/scanline sizes
+  checked, converter executed. ELF inspection confirms graphics/driver symbols
+  and excludes Wi-Fi/TLS/Falafel crypto/mailbox/relay/controller symbols.
+  No sanitizer diagnostics; existing host linker/sysroot warnings remain.
+- Reviewed documentation and updated root/simulator guides, architecture,
+  embedded-storage toolchain note, project status, changelog and new demo guide.
+  `git diff --check` passes. No C6 firmware, relay or crypto source modifications;
+  no flash, serial operation, commit or push. Physical display/touch, PMU boot,
+  280 ms timing and runtime memory/stack acceptance remain pending. Next:
+  record PCB revision/port and perform the documented manual hardware checks.
+
 ## 2026-11-16 — Physical menu-button simulation
 
 - Removed the Home touch Menu control. Shared GUI adds the GUI-task-only

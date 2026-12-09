@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.24)
+option(FALAFEL_INTERNAL_DRAW_BUFFERS "Use internal SRAM for the two draw buffers" ON)
+set(IDF_TARGET esp32s3 CACHE STRING "Graphics demo target")
+set(COMPONENTS main)
+include($ENV{IDF_PATH}/tools/cmake/project.cmake)
+project(falafel_s3_graphics)

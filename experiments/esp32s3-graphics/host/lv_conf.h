@@ -1,0 +1,13 @@
+#pragma once
+#define LV_CONF_H
+#define LV_COLOR_DEPTH 16
+#define LV_MEM_SIZE (8 * 1024 * 1024U)
+#define LV_CACHE_DEF_SIZE 0
+#define LV_DEF_REFR_PERIOD 5
+#define LV_USE_LZ4 1
+#define LV_USE_LZ4_INTERNAL 1
+#define LV_BIN_DECODER_RAM_LOAD 1
+#define LV_FONT_MONTSERRAT_16 1
+#define LV_FONT_MONTSERRAT_18 1
+#define LV_FONT_MONTSERRAT_22 1
+#define LV_FONT_MONTSERRAT_24 1

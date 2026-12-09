@@ -1,8 +1,32 @@
 # Falafel project status
 
-Last updated: 2026-11-16
+Last updated: 2026-12-07
 
 ## Current status
+
+2026-12-07 — Larger S3 layout implemented and software verified after the user's
+successful opaque-v3 trial. Nine supplied physical-device traces record 527–543 ms
+release-to-render, 24 steps and 80 flushes; the user confirms acceptable visual
+speed. Three memory snapshots are identical within that short run. Final DMA/
+scanout and long-term stability are not certified by these logs.
+The user selected +30–35% size. New `build/s3-graphics-large` uses about +30% body
+size (428px logical stage), Montserrat 24 personality labels (was 16), a 56×48
+22px-symbol envelope and 7px dots, all positioned inside the circle without
+overlap. The device profile/asset converter share one layout header. Native
+288×293 opaque RGB565/LZ4 sprites retain scale=256, a one-frame 192 KiB cache,
+zero software mask layers and all 72 source frames. Shared simulator behavior
+is unchanged.
+Verified: S3 build/partition fit (2,262,832-byte image, 14,448,848 free); all 72
+native pixel hashes; normal/ASan+UBSan host tests 1/1 each for frame/input/trace
+semantics, enlarged fonts/controls, crop placement, circular containment and gaps.
+Host turns have 24 sprite decodes, zero temporary layer opens and ~4.23 MB/105
+flushes. The user has now run large-v4: six supplied traces report 778–802 ms,
+all with 24 steps/105 flushes; post-warmup heap readings are identical across
+four samples spanning 30 seconds. Boot confirms 8 MiB PSRAM, QIO and CST9220
+480×480 touch. The software latency budget is evidenced; final DMA/scanout,
+visual approval and long-run stability remain open. See the preserved user log
+in the demo guide; the old small-profile timings are kept separately.
+No agent flash, commit/push or C6/relay/crypto changes. See the [demo guide](../experiments/esp32s3-graphics/README.md).
 
 2026-11-16 — Latest GUI milestone: physical menu-button simulation. Removed the
 Home touch Menu control; F2 opens Menu from any route without toggling or
@@ -27,8 +51,8 @@ GUI/simulator build tests pass 7/7 normal and ASan/UBSan; navigation is repeated
 three times per diameter in each build; host sanitized C6/simulator and mTLS
 regressions pass 2/2. No firmware/E2EE/TLS/relay changes. Remaining: implement
 actual games/settings after defining behavior; final touch-target/display/S3
-memory/performance validation is pending. Next development step is the next GUI
-content milestone before hardware integration.
+memory/performance validation is pending. The earlier GUI-content priority is
+superseded by the graphics-only S3 acceptance work described above.
 
 2026-11-16 — Latest completed test milestone: mTLS regression portability fixes.
 Implemented: explicit/preflighted C probe selection with a standalone default,
@@ -378,10 +402,23 @@ have been verified locally but have not yet run in GitHub Actions.
 
 ## Current architecture
 
-GUI assets are compressed read-only PNG descriptors indexed by personality and
+The separate S3 graphics path is: vendor CO5300/touch BSP → esp_lvgl_adapter
+LVGL task → Home-only device adapter → shared Home/theme and cropped opaque
+RGB565/LZ4 assets. `graphics_layout.h` controls both native 428px-stage resampling
+and on-device widget geometry. The adapter applies crop offset, larger labels/
+controls and stage placement only on S3; source PNGs and desktop layout remain
+unchanged. A 192 KiB cache retains one 168,768-byte frame across partial draws.
+There is no software circle mask, alpha blend, PNG inflate or runtime image scale.
+Per-swipe diagnostics retain their existing timing boundary. Partition/config are
+isolated from C6, with no network worker, message storage or cryptographic app
+path. Supplied hardware evidence now covers both small opaque-v3 (527–543 ms)
+and large-v4 (778–802 ms), with their distinct geometry/flush counts preserved.
+
+Desktop GUI assets are compressed read-only PNG descriptors indexed by personality and
 angle. A displayed-outfit latch changes at frame 12 independently of committed
 application personality. One frame is decoded per draw, with no decoded cache;
-72 compressed PNGs occupy 7.75 MiB. Firmware has no GUI integration.
+72 compressed PNGs occupy 7.75 MiB. The C6 messaging firmware has no GUI
+integration; the isolated S3 demo uses the native/LZ4 path described above.
 
 Optional TLS wraps the existing framed transport below mailbox/link. The Python
 relay uses SSLContext/DefaultSelector; C6 and simulator share the Mbed TLS client
@@ -403,6 +440,12 @@ off-thread. History stores durable send intents before enqueue and idempotent
 receive effects before consume; replay archive persists before active-slot reuse.
 
 ## Known bugs and limitations
+
+- Supplied large-v4 traces meet the software budget at 778–802 ms, all 24 steps.
+  Final DMA/scanout, visual readability/all-outfit approval, PCB revision, PMU,
+  tearing, peak heap/stack and endurance remain open. Four identical warm heap
+  samples over 30 seconds do not prove long-term leak freedom. The envelope is
+  inert; full menu/service integration remains absent.
 
 - Desktop history is persistent/encrypted, but its key derives from the existing
   fixture private key. Production secure enrollment/key storage/rotation and
@@ -441,8 +484,9 @@ receive effects before consume; replay archive persists before active-slot reuse
 - GUI smoke and two-window E2EE automation cover rotation, messages and shutdown;
   broader interaction/accessibility and physical trackpad tests remain pending. The
   circular UI uses three outfits, a bidirectional 24-frame
-  cycle with retained pose and an always-visible envelope. The final hardware
-  display model/resolution is undecided. PNG decode is synchronous per draw;
+  cycle with retained pose and an always-visible envelope. The separate
+  Waveshare graphics demo selects 480 × 480; physical acceptance
+  remains pending. Desktop PNG decode is synchronous per draw;
   slow platforms extend playback. ESP32-S3 flash/PSRAM and timing need validation.
 - ESP-IDF storage adapter is implemented and C6 cross-built; physical NVS
   power-cut/GC/wear and S3 validation remain pending. The user reports successful
@@ -501,20 +545,22 @@ receive effects before consume; replay archive persists before active-slot reuse
 - Validate storage wear, real power-cut recovery, archive/relay capacity and
   rollback-safe long-term retention; do not delete replay tombstones.
 - Conversation retention/compaction policy.
-- Benchmark rotation PNG decoding, flash/PSRAM usage and circular clipping on
-  ESP32-S3; validate physical trackpad/touch input.
-- Hardware board selection and official display/touch integration.
+- Extend the recorded native/LZ4 S3 timing run with final-scanout, cold-start,
+  all-outfit visual/input and long-run heap/stack acceptance.
+- Physical acceptance of the selected Waveshare S3 graphics profile; full-device
+  display/touch integration beyond the isolated demo remains pending.
 
 ## Next recommended development step
 
-Current priority: complete the GUI before resuming hardware development. Main
-menu/navigation is complete; next define and implement real games/settings
-content and continue circular-layout/interaction verification. Existing hardware,
-security and mTLS acceptance work below remains pending for the later hardware
-phase; no production-identity approval is implied.
-
-Visually review outfit switching with the physical trackpad; after selecting the
-circular display hardware, validate framing and PNG decoding/memory on that target.
+Current priority: finish visual size/legibility and all-outfit approval on the
+already running large-v4. Its measured software timing now passes with six
+778–802 ms traces, all 24 steps. Verify visible completion including final panel
+scanout, repeat both swipe paths/cold starts and extend heap/stack/endurance
+observations. Preserve the supplied large/small evidence separately. No new
+firmware flash is required to interpret the current logs, and no automatic flash
+is authorized.
+Games/settings, full-device networking/storage, mTLS and security acceptance
+remain separate pending work.
 
 Review [the separate mTLS deployment/hardware/rollback procedure](mtls.md).
 Keep the current Proxmox 8765 service/proxy intact; stage an independent TLS
@@ -534,6 +580,13 @@ Then integrate protected identity/task/network adapters and validate S3,
 stack/PSRAM, real capacity and endurance.
 
 ## Last completed milestone
+
+2026-12-07 — Larger S3-only Home profile built and verified: ~30% larger
+Falafel, 24px label, larger envelope/dots, native assets and layout containment
+checks. Subsequent user evidence confirms large-v4 boot and 778–802 ms software
+latency with all 24 steps/105 flushes; warm heap readings stabilize over the
+recorded window. Visual approval, final scanout and endurance remain pending;
+no automatic flash.
 
 2026-11-16 — Physical menu-button action and F2 SDL simulation completed; normal
 and ASan/UBSan simulator suites pass 7/7 each, normal navigation repeated three

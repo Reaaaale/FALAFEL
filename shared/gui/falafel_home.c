@@ -32,8 +32,8 @@ static void messages_clicked(lv_event_t *event)
     falafel_gui_open_messages();
 }
 
-/* The timer only switches compressed descriptors. LVGL draws/decodes one PNG
- * at a time with its image cache disabled; there is no playback loop or sleep. */
+/* The timer only switches read-only descriptors. Image format/cache policy is
+ * platform-specific; there is no playback loop or sleep in the timer. */
 static void stop_rotation(void)
 {
     lv_timer_pause(rotation_timer);
