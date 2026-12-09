@@ -1,8 +1,22 @@
 # Falafel project status
 
-Last updated: 2026-12-07
+Last updated: 2026-12-09
 
 ## Current status
+
+2026-12-09 — Prepared the S3-only **sram-v5** draw-buffer experiment. Two
+480×50 RGB565 buffers (96,000 raw bytes total) move to internal DMA-capable SRAM;
+the 428px stage, 24px labels, 72 sprites, 24-step turns and three personalities
+remain unchanged. Startup audits both actual buffers before starting LVGL and
+rejects a memory-class/geometry mismatch without silent fallback. The CMake
+option defaults ON; an OFF PSRAM-control image is also built. Both images are
+2,267,648 bytes, leaving 14,444,032 bytes in the unchanged app partition.
+Verification: normal host tests 2/2 and ASan/UBSan tests 2/2 pass; all three
+rendered captures are byte-identical to large-v4. Internal minimum/largest-block
+heap telemetry is added. Neither v5 image has been run on the board: allocation,
+heap margin and speed improvement over the supplied large-v4 778–802 ms traces
+remain unverified. No automatic flash, commit/push or C6/relay/crypto changes.
+See the [demo guide](../experiments/esp32s3-graphics/README.md).
 
 2026-12-07 — Larger S3 layout implemented and software verified after the user's
 successful opaque-v3 trial. Nine supplied physical-device traces record 527–543 ms
@@ -360,6 +374,13 @@ have been verified locally but have not yet run in GitHub Actions.
 
 ## Current architecture
 
+The S3 experiment now starts display/touch through public BSP lower-level APIs
+and the LVGL adapter in `graphics_display.c`, preserving vendor panel/touch
+settings while selecting internal or PSRAM draw storage. The adapter owns the
+two buffers. A read-only audit of pinned LVGL 9.4 descriptors checks both buffers,
+geometry, overlap and memory capabilities; review this private-structure access
+when upgrading LVGL. Image decoding retains the one-frame 192 KiB cache.
+
 The separate S3 graphics path is: vendor CO5300/touch BSP → esp_lvgl_adapter
 LVGL task → Home-only device adapter → shared Home/theme and cropped opaque
 RGB565/LZ4 assets. `graphics_layout.h` controls both native 428px-stage resampling
@@ -398,6 +419,12 @@ off-thread. History stores durable send intents before enqueue and idempotent
 receive effects before consume; replay archive persists before active-slot reuse.
 
 ## Known bugs and limitations
+
+- The sram-v5 and PSRAM-control variants are software verified only. Moving
+  96,000 raw buffer bytes to internal SRAM trades internal heap headroom for a
+  possible rendering gain; actual allocation, runtime margin and timing need
+  device logs. Failed startup requires reset before retrying; BSP peripheral
+  handles can remain allocated until reset. There is no silent PSRAM fallback.
 
 - Supplied large-v4 traces meet the software budget at 778–802 ms, all 24 steps.
   Final DMA/scanout, visual readability/all-outfit approval, PCB revision, PMU,
@@ -488,6 +515,9 @@ receive effects before consume; replay archive persists before active-slot reuse
 
 ## Pending tasks
 
+- Measure the SRAM draw-buffer trial physically against large-v4 and the OFF
+  PSRAM control; verify startup audit and internal heap under repeated swipes.
+
 - Milestone 3C.2 desktop prototype is complete (A/B/C). 3C.3 must address
   production identity/relay authentication, retention/epochs and hardware
   adapters. See `docs/async-e2ee-design.md`.
@@ -510,13 +540,15 @@ receive effects before consume; replay archive persists before active-slot reuse
 
 ## Next recommended development step
 
-Current priority: finish visual size/legibility and all-outfit approval on the
-already running large-v4. Its measured software timing now passes with six
-778–802 ms traces, all 24 steps. Verify visible completion including final panel
-scanout, repeat both swipe paths/cold starts and extend heap/stack/endurance
-observations. Preserve the supplied large/small evidence separately. No new
-firmware flash is required to interpret the current logs, and no automatic flash
-is authorized.
+Current priority: manually try `build/s3-graphics-sram` using the demo guide's
+`app-flash monitor` command. Require `DRAW_BUFFERS verified=internal_dma count=2
+rows=50 bytes_each=48000` and `Home ready: sram-v5`. Check unchanged appearance,
+both swipe directions and all personalities; collect at least six warm 24-step
+turns plus `internal_min`/`internal_largest` heap readings. Compare with the
+supplied large-v4 778–802 ms software timings; use the built OFF PSRAM-control
+variant if needed. No speed gain is established yet. Final panel scanout,
+size/readability approval, cold starts and endurance still need physical checks.
+No automatic flash is authorized.
 Games/settings, full-device networking/storage, mTLS and security acceptance
 remain separate pending work.
 
@@ -538,6 +570,10 @@ Then integrate protected identity/task/network adapters and validate S3,
 stack/PSRAM, real capacity and endurance.
 
 ## Last completed milestone
+
+2026-12-09 — SRAM/PSRAM-control S3 experiment prepared and software verified:
+2/2 normal and 2/2 sanitized host tests, both S3 builds/partition fit, identical
+large-v4 rendered pixels. Hardware allocation/performance acceptance is pending.
 
 2026-12-07 — Larger S3-only Home profile built and verified: ~30% larger
 Falafel, 24px label, larger envelope/dots, native assets and layout containment

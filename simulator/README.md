@@ -296,6 +296,11 @@ The simulator retains its original layout/PNG configuration. Large-profile tests
 pass normal/sanitized. Six supplied enlarged S3 traces now report 778–802 ms,
 24 steps/105 flushes and stable warm heap readings; final scanout, readability
 approval and endurance checks remain separate.
+The current S3-only sram-v5 experiment retains this appearance and all 24 frames
+while selecting two internal SRAM draw buffers with a startup audit. Both SRAM
+and PSRAM-control images compile; host checks pass 2/2 normal and 2/2 sanitized,
+and all three rendered front poses match large-v4 byte for byte. Device speed
+and internal heap margin remain unmeasured; desktop behavior is unchanged.
 The Noise K network protocol/provider and relay remain unchanged; local mailbox
 retirement and the v2 persistence marker are described above.
 

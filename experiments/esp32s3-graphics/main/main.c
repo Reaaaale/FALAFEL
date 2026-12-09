@@ -42,11 +42,13 @@ void app_main(void)
     ESP_LOGI(TAG, "Home ready: %s RGB565/LZ4, 428px stage, 24px labels, 24 frames/turn",
         FALAFEL_GRAPHICS_INTERNAL_DRAW_BUFFERS ? "sram-v5" : "psram-control-v5");
     for (;;) {
-        ESP_LOGI(TAG, "free internal=%u PSRAM=%u largest PSRAM=%u minimum total=%u",
+        ESP_LOGI(TAG, "free internal=%u PSRAM=%u largest PSRAM=%u minimum total=%u internal_min=%u internal_largest=%u",
             (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
             (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM),
             (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM),
-            (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_8BIT));
+            (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_8BIT),
+            (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
+            (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
         vTaskDelay(pdMS_TO_TICKS(10000));
     }
 }

@@ -1,5 +1,31 @@
 # Falafel development changelog
 
+## 2026-12-09 — Internal SRAM draw-buffer experiment
+
+- Components: isolated S3 startup/display policy, CMake configuration, host GUI
+  and buffer-policy tests, heap telemetry and related project/demo docs.
+- Added default-ON `FALAFEL_INTERNAL_DRAW_BUFFERS` and a built OFF PSRAM control.
+  Public BSP/adapter startup preserves panel/touch settings and adapter ownership;
+  two 480×50 RGB565 buffers require 96,000 raw internal bytes in SRAM mode.
+- Before LVGL starts, audit both actual buffers for geometry, alignment, distinct
+  nonoverlapping storage and first/last-byte memory capabilities. Reject mismatch
+  without silent fallback. The audit reads pinned LVGL 9.4 private descriptors;
+  review on upgrade. Failed startup requires reset; BSP handles may persist.
+- Preserved large-v4 layout, 72 native RGB565/LZ4 sprites, all 24 steps, rear-pose
+  personality changes and one-frame cache. Added internal heap minimum/largest
+  block telemetry for the physical comparison.
+- Verification executed: normal host CTests 2/2 PASS; ASan/UBSan 2/2 PASS, no
+  sanitizer diagnostics. Tests cover buffer admission/rejection and panel rounding,
+  native pixel hashes, six 24-step turns and layout/input/backpressure behavior.
+  Three rendered captures are byte-identical to large-v4. Host memory predicates
+  are modeled; actual ESP32 allocation/IRQ/DMA are not exercised by these tests.
+- Both S3 builds/size checks PASS: 2,267,648-byte app, 14,444,032 bytes free in the
+  unchanged partition. Compile definitions/boot markers, sprite preservation and
+  graphics-only ELF symbols checked. No measured v5 speed gain: both variants
+  await manual hardware testing against large-v4's supplied 778–802 ms evidence.
+- Updated root/demo/simulator READMEs, architecture, project status and this log.
+  No automatic flash, serial monitor, commit/push or C6/relay/crypto changes.
+
 ## 2026-12-07 — Record large-v4 physical timing evidence
 
 - Preserve the user's boot/run excerpt in the device demo evidence directory.

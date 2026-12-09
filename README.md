@@ -164,6 +164,11 @@ The 2,262,832-byte image and normal/sanitized layout/decoder/input tests pass.
 Six user-supplied large-v4 hardware traces now report 778–802 ms, all with 24
 steps/105 flushes; warm post-run heap readings stabilize. Final panel scanout,
 visual/readability approval and endurance remain open; see the linked evidence. No agent flash occurred, and C6 firmware is unchanged.
+The current `build/s3-graphics-sram` experiment preserves that layout while
+moving two draw buffers (96,000 bytes) to internal DMA-capable SRAM, audited at
+startup. SRAM and OFF PSRAM-control builds pass; both are 2,267,648 bytes.
+Host tests pass 2/2 normally and 2/2 with ASan/UBSan, with identical rendered
+pixels. Neither v5 variant has device timing yet; improvement is unverified.
 
 An experimental ESP-IDF NVS backend implements existing mailbox/history callbacks
 without format changes. C6 cross-build and normal/sanitized host recovery tests
