@@ -143,6 +143,17 @@ pinned Noise trees through existing `FETCHCONTENT_SOURCE_DIR_MBEDTLS`,
 builds retain the same URL/hash checks. A successful local cached build does
 not verify fresh downloads or a hosted runner.
 
+## Simulator LSan follow-up (2026-12-09)
+
+The current suite contains **nine** CTests and explicitly selects dummy/software
+for headless GUI tests. CI keeps ASan/UBSan, explicitly enables LSan and repeats
+E2EE integration three times before the full suite. This scoped profile avoids
+automatic offscreen/EGL/OpenGL selection; it is not a fix of that backend's
+unresolved 2920-byte report. See [evidence and reproduction](simulator-lsan.md).
+Local ASan/UBSan checks pass 9/9 and repeated E2EE cases with system SDL and
+source-built SDL 2.30.0. Linux LSan confirmation remains pending; macOS does not
+support it. Direct probe execution can select offscreen/OpenGL separately.
+
 ## Simulator shutdown follow-up (2026-12-09)
 
 The first hosted Ubuntu normal/sanitized simulator runs failed 6/7 after reaching
@@ -151,7 +162,7 @@ LVGL pin were unchanged from main; executing previously omitted CTests exposed
 the defect. The corrected lifecycle and deterministic regression are described
 in [the simulator guide](../simulator/README.md#shutdown-lifecycle).
 
-The current simulator suite has **eight** CTests, including
+At that milestone the simulator suite had **eight** CTests, including
 `simulator_shutdown_lifecycle`. Local fresh normal and ASan/UBSan builds pass
 8/8; GUI E2EE integration passes three repetitions per build, and the focused
 controller integration passes with TSan. No timeouts or exit expectations were

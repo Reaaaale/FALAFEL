@@ -4,6 +4,20 @@ Last updated: 2026-12-09
 
 ## Current status
 
+2026-12-09 — Investigated the Linux LeakSanitizer follow-up after the shutdown
+fix. Captured all four allocations (2680+128 direct, 56+56 indirect) and resolved
+SDL offsets using the exact Ubuntu ELF Build ID: offscreen/EGL library loading
+and OpenGL command submission. The precise allocating backend modules remain
+unresolved; no missing application release was identified. Added SDL runtime/
+shutdown diagnostics, a standalone SDL rendering probe, real-flush lifecycle
+checks and deterministic dummy/software GUI CTests. CI retains explicit LSan
+and repeats GUI E2EE three times. Local ASan/UBSan suites pass 9/9 with system
+SDL and source-built SDL 2.30.0; GUI cases pass three repetitions per build.
+SDL 2.30's owned allocation count returns to zero. macOS cannot run LSan; the
+original OpenGL leak and confirmation of the new Linux headless profile remain
+open. This is a scoped test-environment workaround, not a graphics-driver fix.
+See [full evidence, ownership audit and reproduction](simulator-lsan.md).
+
 2026-12-09 — Corrected simulator SDL/LVGL teardown after Linux CI exposed a
 pre-existing shutdown defect. LVGL 9.4's display-delete callback called SDL_Quit
 before releasing texture/renderer/window handles when reached through lv_deinit.
@@ -15,8 +29,9 @@ The main and refactor HEAD runtime/test/config files were identical before this
 fix: the expanded CI exposed an existing bug, not changed E2EE behavior.
 Local macOS results: complete simulator suite 8/8 normal and 8/8 ASan/UBSan;
 all three GUI E2EE cases repeated three times in each build pass; controller
-integration passes with TSan. Linux CI's old ASan log was inspected; corrected
-Ubuntu execution remains pending because no local Linux/VM/container is available.
+integration passes with TSan. Linux CI's old ASan log was inspected; the subsequent normal Ubuntu job passes while the sanitized job reports a
+separate leak failure. Current LSan investigation is described above. No local
+Linux/VM/container is available.
 No protocol, persistence, GUI artwork, firmware, relay or partition changes.
 See [shutdown diagnosis and reproduction](../simulator/README.md#shutdown-lifecycle).
 
@@ -505,8 +520,12 @@ receive effects before consume; replay archive persists before active-slot reuse
 
 ## Known bugs and limitations
 
-- Simulator teardown is corrected and locally verified; the fixed Ubuntu CI run
-  is still pending. Local TSan covered the worker/controller, not the entire SDL
+- Linux offscreen/OpenGL allocations remain unresolved. The new dummy/software
+  CI profile is a scoped workaround awaiting hosted LSan verification, not a
+  proven fix of the external graphics stack. macOS LSan is unsupported.
+
+- Simulator teardown is corrected and locally verified; the normal Ubuntu job passes, while the
+  headless-profile LSan confirmation is still pending. Local TSan covered the worker/controller, not the entire SDL
   GUI or every platform dependency.
 
 - Normal GUI smoke hit a 273 ms heartbeat gap during concurrent heavy builds;
@@ -639,8 +658,9 @@ receive effects before consume; replay archive persists before active-slot reuse
 
 ## Next recommended development step
 
-First rerun the Ubuntu normal/sanitized simulator CI jobs on the reviewed
-shutdown correction; no new run or push was triggered by the agent.
+First rerun the reviewed Ubuntu headless sanitizer profile with explicit LSan
+and the repeated E2EE cases, then use the SDL-only offscreen/OpenGL probe to
+resolve backend ownership. No new run or push was triggered by the agent.
 
 Current refactoring priority: review this bounded milestone and confirm the
 expanded hosted CI after an explicitly authorized push/PR. Do not start unified
@@ -677,6 +697,10 @@ Then integrate protected identity/task/network adapters and validate S3,
 stack/PSRAM, real capacity and endurance.
 
 ## Last completed milestone
+
+2026-12-09 — Linux LSan evidence captured/symbolized; headless profile, standalone
+SDL probe and diagnostics prepared; 9/9 ASan/UBSan checks and repeated E2EE cases
+pass with two local SDL versions. Linux LSan acceptance remains pending.
 
 2026-12-09 — Simulator SDL/LVGL shutdown correction, deterministic lifecycle
 regression, repeated E2EE cases, full local normal/sanitized suites and focused

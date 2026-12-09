@@ -32,7 +32,7 @@ Software normal/sanitized checks pass; physical mTLS is not yet tested.
 
 Official profile: `python3 tools/build_profile.py mac_simulator` (default build
 `build/profiles/mac_simulator`). Existing manual commands below remain valid.
-See [build profiles and verification](../docs/build-profiles.md) for all eight
+See [build profiles and verification](../docs/build-profiles.md) for all nine
 current CTests, sanitizer commands and Ubuntu/macOS CI coverage. Desktop LVGL
 configuration and PNG assets stay separate from the S3 graphics project.
 
@@ -310,6 +310,22 @@ and internal heap margin remain unmeasured; desktop behavior is unchanged.
 The Noise K network protocol/provider and relay remain unchanged; local mailbox
 retirement and the v2 persistence marker are described above.
 
+## Linux LeakSanitizer follow-up
+
+The original Ubuntu offscreen/OpenGL path reports 2920 bytes: two direct
+allocations during renderer initialization and two indirect allocations during
+presentation. [The full investigation](../docs/simulator-lsan.md) preserves the
+report, exact SDL Build ID/symbol mappings, ownership audit and unresolved limits.
+GUI CTests now explicitly use dummy video plus the SDL software renderer; native
+interactive selection is unchanged. This headless workaround has no suppressions
+and does not certify or repair the original graphics-driver path.
+
+The current suite has **nine** tests, including a standalone SDL rendering/
+teardown probe. Local ASan/UBSan suites pass 9/9 with system SDL and source-built
+SDL 2.30.0; three GUI cases pass three repetitions per build. SDL 2.30 counters
+return to zero. Apple ASan rejects LSan as unsupported; Linux leak verification
+still requires CI, which now explicitly enables leak detection and repetition.
+
 ## Shutdown lifecycle
 
 2026-12-09: the expanded Ubuntu 24.04 CI exposed a pre-existing LVGL 9.4/SDL
@@ -363,7 +379,8 @@ Executed locally on macOS/Apple Clang: full simulator CTests **8/8 normal and
 8/8 ASan/UBSan**; the three GUI E2EE cases pass **three consecutive executions
 per build** (18 individual case executions before the full suites). Focused TSan
 controller integration passes (five cases), without reported races. The test
-count is now eight; older seven-test results below are historical.
+count at that milestone was eight; the LSan follow-up adds the ninth SDL-only
+probe. Older seven-test results below are historical.
 
 ```sh
 ctest --test-dir build/simulator -R '^simulator_shutdown_lifecycle$' --output-on-failure

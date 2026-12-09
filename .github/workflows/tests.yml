@@ -73,7 +73,7 @@ jobs:
           - os: macos-14
             sanitizers: "OFF"
     env:
-      ASAN_OPTIONS: halt_on_error=1
+      ASAN_OPTIONS: halt_on_error=1:detect_leaks=1
       UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
     steps:
       - name: Checkout repository
@@ -99,6 +99,12 @@ jobs:
 
       - name: Build simulator
         run: cmake --build build/simulator
+
+      - name: Repeat simulator E2EE integration with sanitizers
+        if: matrix.sanitizers == 'ON'
+        run: >-
+          ctest --test-dir build/simulator -R '^simulator_e2ee_integration$'
+          --repeat until-fail:3 --output-on-failure --no-tests=error
 
       - name: Run simulator GUI, navigation and messaging tests
         run: ctest --test-dir build/simulator --output-on-failure --no-tests=error

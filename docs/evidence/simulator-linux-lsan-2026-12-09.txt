@@ -1,0 +1,110 @@
+Source: https://github.com/Reaaaale/FALAFEL/actions/runs/48280878340/job/148222802585
+Commit: 23fd64cc5be2eddcb3785539131a04c62af698ad
+Ubuntu 24.04 amd64; libsdl2-2.0-0 2.30.0+dfsg-1ubuntu3.1
+SDL ELF Build ID: 832936b3309cbf275a4c7cb4f642c4fea4cbf33f
+First of three equivalent 2920-byte reports; diagnostic addresses retained.
+
+ERROR: LeakSanitizer: detected memory leaks
+
+Direct leak of 2680 byte(s) in 1 object(s) allocated from:
+    #0 0x7f0c86afd340 in calloc ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:77
+    #1 0x7f0c82ec121e  (/usr/lib/x86_64-linux-gnu/libubsan.so.1.0.0+0x33021e)
+    #2 0x7f0c82ec1b3e  (/usr/lib/x86_64-linux-gnu/libubsan.so.1.0.0+0x330b3e)
+    #3 0x7f0c8453b189  (<unknown module>)
+    #4 0x7f0c8692021f  (/lib/x86_64-linux-gnu/libSDL2-2.0.so.0+0xfc21f) (BuildId: 832936b3309cbf275a4c7cb4f642c4fea4cbf33f)
+    #5 0x7f0c8690a302  (/lib/x86_64-linux-gnu/libSDL2-2.0.so.0+0xe6302) (BuildId: 832936b3309cbf275a4c7cb4f642c4fea4cbf33f)
+    #6 0x7f0c86908550  (/lib/x86_64-linux-gnu/libSDL2-2.0.so.0+0xe4550) (BuildId: 832936b3309cbf275a4c7cb4f642c4fea4cbf33f)
+    #7 0x7f0c8689c0a6  (/lib/x86_64-linux-gnu/libSDL2-2.0.so.0+0x780a6) (BuildId: 832936b3309cbf275a4c7cb4f642c4fea4cbf33f)
+    #8 0x7f0c8689170f  (/lib/x86_64-linux-gnu/libSDL2-2.0.so.0+0x6d70f) (BuildId: 832936b3309cbf275a4c7cb4f642c4fea4cbf33f)
+    #9 0x5623163a308f in lv_sdl_window_create (/home/runner/work/FALAFEL/FALAFEL/build/simulator/falafel_simulator+0x92208f) (BuildId: d09767e5eaa8bee67a4e652b4537ff64ebef0e09)
+    #10 0x5623162a8ffd in main (/home/runner/work/FALAFEL/FALAFEL/build/simulator/falafel_simulator+0x827ffd) (BuildId: d09767e5eaa8bee67a4e652b4537ff64ebef0e09)
+    #11 0x7f0c85e2a1c9  (/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)
+    #12 0x7f0c85e2a28a in __libc_start_main (/lib/x86_64-linux-gnu/libc.so.6+0x2a28a) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)
+    #13 0x5623162a5844 in _start (/home/runner/work/FALAFEL/FALAFEL/build/simulator/falafel_simulator+0x824844) (BuildId: d09767e5eaa8bee67a4e652b4537ff64ebef0e09)
+
+Direct leak of 128 byte(s) in 1 object(s) allocated from:
+    #0 0x7f0c86afc778 in realloc ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:85
+    #1 0x7f0c7cd68c13  (<unknown module>)
+    #2 0x7f0c7cd690e6  (<unknown module>)
+    #3 0x7f0c85ea1f92  (/lib/x86_64-linux-gnu/libc.so.6+0xa1f92) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)
+    #4 0x7f0c7d05ef32  (<unknown module>)
+    #5 0x7f0c7c8f0f0f  (<unknown module>)
+    #6 0x7f0c7d03a68c  (<unknown module>)
+    #7 0x7f0c7d03a5bf  (<unknown module>)
+    #8 0x7f0c7c8f4db4  (<unknown module>)
+    #9 0x7f0c82ec6708  (/usr/lib/x86_64-linux-gnu/libubsan.so.1.0.0+0x335708)
+    #10 0x7f0c82ec7cd8  (/usr/lib/x86_64-linux-gnu/libubsan.so.1.0.0+0x336cd8)
+    #11 0x7f0c82ec6f77  (/usr/lib/x86_64-linux-gnu/libubsan.so.1.0.0+0x335f77)
+    #12 0x7f0c82eb69a7  (<unknown module>)
+    #13 0x7f0c86920238  (/lib/x86_64-linux-gnu/libSDL2-2.0.so.0+0xfc238) (BuildId: 832936b3309cbf275a4c7cb4f642c4fea4cbf33f)
+    #14 0x7f0c8690a302  (/lib/x86_64-linux-gnu/libSDL2-2.0.so.0+0xe6302) (BuildId: 832936b3309cbf275a4c7cb4f642c4fea4cbf33f)
+    #15 0x7f0c86908550  (/lib/x86_64-linux-gnu/libSDL2-2.0.so.0+0xe4550) (BuildId: 832936b3309cbf275a4c7cb4f642c4fea4cbf33f)
+    #16 0x7f0c8689c0a6  (/lib/x86_64-linux-gnu/libSDL2-2.0.so.0+0x780a6) (BuildId: 832936b3309cbf275a4c7cb4f642c4fea4cbf33f)
+    #17 0x7f0c8689170f  (/lib/x86_64-linux-gnu/libSDL2-2.0.so.0+0x6d70f) (BuildId: 832936b3309cbf275a4c7cb4f642c4fea4cbf33f)
+    #18 0x5623163a308f in lv_sdl_window_create (/home/runner/work/FALAFEL/FALAFEL/build/simulator/falafel_simulator+0x92208f) (BuildId: d09767e5eaa8bee67a4e652b4537ff64ebef0e09)
+    #19 0x5623162a8ffd in main (/home/runner/work/FALAFEL/FALAFEL/build/simulator/falafel_simulator+0x827ffd) (BuildId: d09767e5eaa8bee67a4e652b4537ff64ebef0e09)
+    #20 0x7f0c85e2a1c9  (/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)
+    #21 0x7f0c85e2a28a in __libc_start_main (/lib/x86_64-linux-gnu/libc.so.6+0x2a28a) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)
+    #22 0x5623162a5844 in _start (/home/runner/work/FALAFEL/FALAFEL/build/simulator/falafel_simulator+0x824844) (BuildId: d09767e5eaa8bee67a4e652b4537ff64ebef0e09)
+
+Indirect leak of 56 byte(s) in 1 object(s) allocated from:
+    #0 0x7f0c86afd340 in calloc ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:77
+    #1 0x7f0c7d61c881  (<unknown module>)
+    #2 0x7f0c7d02679b  (<unknown module>)
+    #3 0x7f0c7d0185f0  (<unknown module>)
+    #4 0x7f0c7d0187c9  (<unknown module>)
+    #5 0x7f0c7cfbac5e  (<unknown module>)
+    #6 0x7f0c7cfbda11  (<unknown module>)
+    #7 0x7f0c7cfb8514  (<unknown module>)
+    #8 0x7f0c7cf5e29f  (<unknown module>)
+    #9 0x7f0c7cfa1b7b  (<unknown module>)
+    #10 0x7f0c7cf9e167  (<unknown module>)
+    #11 0x7f0c7cf2da42  (<unknown module>)
+    #12 0x7f0c7cf26a24  (<unknown module>)
+    #13 0x7f0c7cf26ebf  (<unknown module>)
+    #14 0x7f0c7cf2738c  (<unknown module>)
+    #15 0x7f0c7d062c4c  (<unknown module>)
+    #16 0x7f0c7cb14ca7  (<unknown module>)
+    #17 0x7f0c8689aac3  (/lib/x86_64-linux-gnu/libSDL2-2.0.so.0+0x76ac3) (BuildId: 832936b3309cbf275a4c7cb4f642c4fea4cbf33f)
+    #18 0x7f0c8688de30  (/lib/x86_64-linux-gnu/libSDL2-2.0.so.0+0x69e30) (BuildId: 832936b3309cbf275a4c7cb4f642c4fea4cbf33f)
+    #19 0x7f0c86897144  (/lib/x86_64-linux-gnu/libSDL2-2.0.so.0+0x73144) (BuildId: 832936b3309cbf275a4c7cb4f642c4fea4cbf33f)
+    #20 0x5623163a189a in flush_cb (/home/runner/work/FALAFEL/FALAFEL/build/simulator/falafel_simulator+0x92089a) (BuildId: d09767e5eaa8bee67a4e652b4537ff64ebef0e09)
+    #21 0x56231635103e in draw_buf_flush (/home/runner/work/FALAFEL/FALAFEL/build/simulator/falafel_simulator+0x8d003e) (BuildId: d09767e5eaa8bee67a4e652b4537ff64ebef0e09)
+    #22 0x56231635a9ec in lv_display_refr_timer (/home/runner/work/FALAFEL/FALAFEL/build/simulator/falafel_simulator+0x8d99ec) (BuildId: d09767e5eaa8bee67a4e652b4537ff64ebef0e09)
+    #23 0x562316407f44 in lv_timer_handler (/home/runner/work/FALAFEL/FALAFEL/build/simulator/falafel_simulator+0x986f44) (BuildId: d09767e5eaa8bee67a4e652b4537ff64ebef0e09)
+    #24 0x5623162a9a10 in main (/home/runner/work/FALAFEL/FALAFEL/build/simulator/falafel_simulator+0x828a10) (BuildId: d09767e5eaa8bee67a4e652b4537ff64ebef0e09)
+    #25 0x7f0c85e2a1c9  (/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)
+    #26 0x7f0c85e2a28a in __libc_start_main (/lib/x86_64-linux-gnu/libc.so.6+0x2a28a) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)
+    #27 0x5623162a5844 in _start (/home/runner/work/FALAFEL/FALAFEL/build/simulator/falafel_simulator+0x824844) (BuildId: d09767e5eaa8bee67a4e652b4537ff64ebef0e09)
+
+Indirect leak of 56 byte(s) in 1 object(s) allocated from:
+    #0 0x7f0c86afd340 in calloc ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:77
+    #1 0x7f0c7d61c85d  (<unknown module>)
+    #2 0x7f0c7d02679b  (<unknown module>)
+    #3 0x7f0c7d0185f0  (<unknown module>)
+    #4 0x7f0c7d0187c9  (<unknown module>)
+    #5 0x7f0c7cfbac5e  (<unknown module>)
+    #6 0x7f0c7cfbda11  (<unknown module>)
+    #7 0x7f0c7cfb8514  (<unknown module>)
+    #8 0x7f0c7cf5e29f  (<unknown module>)
+    #9 0x7f0c7cfa1b7b  (<unknown module>)
+    #10 0x7f0c7cf9e167  (<unknown module>)
+    #11 0x7f0c7cf2da42  (<unknown module>)
+    #12 0x7f0c7cf26a24  (<unknown module>)
+    #13 0x7f0c7cf26ebf  (<unknown module>)
+    #14 0x7f0c7cf2738c  (<unknown module>)
+    #15 0x7f0c7d062c4c  (<unknown module>)
+    #16 0x7f0c7cb14ca7  (<unknown module>)
+    #17 0x7f0c8689aac3  (/lib/x86_64-linux-gnu/libSDL2-2.0.so.0+0x76ac3) (BuildId: 832936b3309cbf275a4c7cb4f642c4fea4cbf33f)
+    #18 0x7f0c8688de30  (/lib/x86_64-linux-gnu/libSDL2-2.0.so.0+0x69e30) (BuildId: 832936b3309cbf275a4c7cb4f642c4fea4cbf33f)
+    #19 0x7f0c86897144  (/lib/x86_64-linux-gnu/libSDL2-2.0.so.0+0x73144) (BuildId: 832936b3309cbf275a4c7cb4f642c4fea4cbf33f)
+    #20 0x5623163a189a in flush_cb (/home/runner/work/FALAFEL/FALAFEL/build/simulator/falafel_simulator+0x92089a) (BuildId: d09767e5eaa8bee67a4e652b4537ff64ebef0e09)
+    #21 0x56231635103e in draw_buf_flush (/home/runner/work/FALAFEL/FALAFEL/build/simulator/falafel_simulator+0x8d003e) (BuildId: d09767e5eaa8bee67a4e652b4537ff64ebef0e09)
+    #22 0x56231635a9ec in lv_display_refr_timer (/home/runner/work/FALAFEL/FALAFEL/build/simulator/falafel_simulator+0x8d99ec) (BuildId: d09767e5eaa8bee67a4e652b4537ff64ebef0e09)
+    #23 0x562316407f44 in lv_timer_handler (/home/runner/work/FALAFEL/FALAFEL/build/simulator/falafel_simulator+0x986f44) (BuildId: d09767e5eaa8bee67a4e652b4537ff64ebef0e09)
+    #24 0x5623162a9a10 in main (/home/runner/work/FALAFEL/FALAFEL/build/simulator/falafel_simulator+0x828a10) (BuildId: d09767e5eaa8bee67a4e652b4537ff64ebef0e09)
+    #25 0x7f0c85e2a1c9  (/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)
+    #26 0x7f0c85e2a28a in __libc_start_main (/lib/x86_64-linux-gnu/libc.so.6+0x2a28a) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)
+    #27 0x5623162a5844 in _start (/home/runner/work/FALAFEL/FALAFEL/build/simulator/falafel_simulator+0x824844) (BuildId: d09767e5eaa8bee67a4e652b4537ff64ebef0e09)
+
+SUMMARY: AddressSanitizer: 2920 byte(s) leaked in 4 allocation(s).

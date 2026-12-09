@@ -174,6 +174,16 @@ int main(int argc, char **argv)
     char title[80]; snprintf(title, sizeof(title), "Falafel E2EE %u -> %u | F2: Menu", own, peer);
     lv_sdl_window_set_title(display, title); lv_sdl_window_set_resizeable(display, false);
     lv_sdl_mouse_create(); SDL_Window *window = lv_sdl_window_get_window(display);
+    SDL_version sdl_version;
+    SDL_GetVersion(&sdl_version);
+    SDL_RendererInfo renderer_info = {0};
+    SDL_Renderer *renderer = SDL_GetRenderer(window);
+    bool renderer_ready = renderer && SDL_GetRendererInfo(renderer, &renderer_info) == 0;
+    const char *video_driver = SDL_GetCurrentVideoDriver();
+    printf("[SDL] GRAPHICS version=%u.%u.%u video=%s renderer=%s\n",
+        sdl_version.major, sdl_version.minor, sdl_version.patch,
+        video_driver ? video_driver : "unavailable",
+        renderer_ready ? renderer_info.name : "unavailable");
     uint32_t window_id = SDL_GetWindowID(window);
     SDL_SetEventFilter(exit_filter, &window_id);
     trackpad_navigation_init(window_id, false);
@@ -227,5 +237,7 @@ int main(int argc, char **argv)
     menu_button_deinit();
     trackpad_navigation_deinit(); SDL_SetEventFilter(NULL, NULL);
     simulator_lvgl_shutdown();
+    printf("[SDL] SHUTDOWN video=%u allocations=%d\n",
+        (unsigned)SDL_WasInit(SDL_INIT_VIDEO), SDL_GetNumAllocations());
     return result;
 }

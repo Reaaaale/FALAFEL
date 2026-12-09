@@ -89,20 +89,28 @@ if(CMAKE_C_FLAGS MATCHES "-fsanitize")
 endif()
 
 enable_testing()
+add_executable(test_sdl_render_lifecycle ../test/test_sdl_render_lifecycle.c)
+target_link_libraries(test_sdl_render_lifecycle PRIVATE SDL2::SDL2)
+target_compile_options(test_sdl_render_lifecycle PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME sdl_render_lifecycle COMMAND test_sdl_render_lifecycle)
+set_tests_properties(sdl_render_lifecycle PROPERTIES TIMEOUT 10
+    ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_RENDER_DRIVER=software")
 add_executable(test_simulator_shutdown ../test/test_simulator_shutdown.c src/simulator_lifecycle.c)
 target_include_directories(test_simulator_shutdown PRIVATE src)
 target_link_libraries(test_simulator_shutdown PRIVATE lvgl::lvgl SDL2::SDL2)
 target_compile_options(test_simulator_shutdown PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME simulator_shutdown_lifecycle COMMAND test_simulator_shutdown)
-set_tests_properties(simulator_shutdown_lifecycle PROPERTIES TIMEOUT 10 ENVIRONMENT "SDL_VIDEODRIVER=dummy")
+set_tests_properties(simulator_shutdown_lifecycle PROPERTIES TIMEOUT 10
+    ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_RENDER_DRIVER=software")
 add_test(NAME circular_gui_smoke COMMAND falafel_simulator --device 41 --peer 42
     --ui-smoke-test)
-set_tests_properties(circular_gui_smoke PROPERTIES TIMEOUT 40 ENVIRONMENT "SDL_VIDEODRIVER=dummy")
+set_tests_properties(circular_gui_smoke PROPERTIES TIMEOUT 40
+    ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_RENDER_DRIVER=software")
 foreach(diameter 320 466 480)
     add_test(NAME circular_navigation_${diameter} COMMAND falafel_simulator
         --device 41 --peer 42 --ui-navigation-test --display-size ${diameter})
     set_tests_properties(circular_navigation_${diameter} PROPERTIES
-        TIMEOUT 20 ENVIRONMENT "SDL_VIDEODRIVER=dummy")
+        TIMEOUT 20 ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_RENDER_DRIVER=software")
 endforeach()
 
 
@@ -127,3 +135,9 @@ add_test(NAME simulator_e2ee_integration COMMAND ${Python3_EXECUTABLE}
     $<TARGET_FILE:messaging_probe> gui)
 set_tests_properties(messaging_controller_integration simulator_e2ee_integration
     PROPERTIES TIMEOUT 90 RUN_SERIAL TRUE)
+# Match the other headless GUI tests. Unset video/renderer selection otherwise
+# auto-loads offscreen EGL/OpenGL on Ubuntu's display-less runner. That backend
+# reports external allocations after SDL teardown; keep LSan fully enabled and
+# test the real SDL software renderer explicitly. Interactive defaults stay native.
+set_tests_properties(simulator_e2ee_integration PROPERTIES
+    ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_RENDER_DRIVER=software")

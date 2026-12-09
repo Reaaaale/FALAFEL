@@ -1,5 +1,30 @@
 # Falafel development changelog
 
+## 2026-12-09 — Investigate Linux SDL/backend LSan report
+
+- Captured the complete Ubuntu report: direct 2680/128 bytes and indirect 56/56,
+  three identical 2920-byte summaries. Matched Ubuntu SDL 2.30.0 ELF Build ID;
+  resolved offsets to OFFSCREEN_GLES_LoadLibrary, GL_CreateRenderer and
+  GL_RunCommandQueue/SDL_RenderPresent. Exact top backend modules remain unknown.
+- Audited texture/renderer/window, GL context, framebuffer and SDL/LVGL cleanup;
+  no missing application-level release identified. Preserved the shutdown fix.
+- Prepared explicit dummy/software headless GUI CTests, runtime backend/SDL
+  allocation diagnostics and strict exit/shutdown checks. Added an SDL-only
+  rendering probe and real flush/allocation-balance lifecycle checks. This is a
+  test-environment workaround; the original OpenGL leak is not claimed fixed.
+- CI explicitly retains LSan and adds three E2EE repetitions before the full suite.
+  No suppression, skipped test or timeout increase; interactive defaults unchanged.
+- Executed local ASan/UBSan suites: 9/9 with system SDL 2.32.74 and 9/9 with
+  source-built/instrumented SDL 2.30.0; three GUI cases repeated three times in
+  each build PASS. SDL 2.30 owned allocations return to zero over both cycles.
+  System SDL disables its allocation counter (-1), handled as unavailable.
+- macOS explicitly rejects detect_leaks=1. No local Linux/VM/container; corrected
+  Ubuntu LSan execution and exact offscreen driver ownership remain pending.
+  Local SDL 2.30 uses DFSG sources with Metal disabled, not Ubuntu's binary stack.
+- Updated root/simulator READMEs, architecture/status/build docs, diagnosis and
+  saved allocation evidence. No firmware/relay/protocol/persistence/asset changes,
+  build artifacts or credentials tracked. No commit/push/workflow execution.
+
 ## 2026-12-09 — Correct simulator SDL/LVGL shutdown order
 
 - Components: simulator main/lifecycle helper, simulator CMake, focused lifecycle

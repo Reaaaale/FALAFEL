@@ -31,9 +31,10 @@ cmake --build build/simulator
 ctest --test-dir build/simulator --output-on-failure
 ```
 
-The simulator's eight CTests include an SDL/LVGL shutdown lifecycle regression.
-Local normal/sanitized suites pass; the corrected Linux shutdown still awaits
-hosted CI confirmation. See [shutdown diagnosis](simulator/README.md#shutdown-lifecycle).
+The simulator's nine CTests include SDL-only and LVGL shutdown/rendering checks.
+Headless GUI tests explicitly use dummy/software; local ASan/UBSan suites pass
+with two SDL versions. The original Linux offscreen/OpenGL leak remains open;
+see [LSan evidence and scoped CI workaround](docs/simulator-lsan.md).
 
 The simulator configure downloads pinned LVGL 9.4.0 and requires SDL2. Core
 tests need CMake, a C11 compiler, and Python 3 for relay integration.

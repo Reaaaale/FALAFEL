@@ -90,6 +90,19 @@ class Base(unittest.TestCase):
             child.terminate()
         self.assertEqual(child.wait(timeout=8), expected,
                          self.child_logs[child].read_text(errors='replace'))
+        if expected == 0 and child.args[0] == SIM:
+            self.assert_graphics_shutdown(self.child_logs[child])
+
+    def assert_graphics_shutdown(self, log):
+        content = log.read_text(errors='replace')
+        shutdown = re.search(r'\[SDL\] SHUTDOWN video=0 allocations=(-?\d+)', content)
+        self.assertIsNotNone(shutdown, content)
+        # SDL builds can disable their own allocation counter (-1). This does
+        # not disable or replace ASan/LSan; when available it must reach zero.
+        self.assertIn(int(shutdown.group(1)), (0, -1), content)
+        if (os.environ.get('SDL_VIDEODRIVER') == 'dummy' and
+                os.environ.get('SDL_RENDER_DRIVER') == 'software'):
+            self.assertRegex(content, r'\[SDL\] GRAPHICS version=\S+ video=dummy renderer=software')
 
     def probe(self, name, own=1, duration=1200, text='hold', identity=None, mailbox=None, env=None):
         return self.spawn(name, [PROBE, str(own), str(3-own), str(self.port),
@@ -329,6 +342,7 @@ class Gui(Base):
             '--mailbox', str(self.root/'1.mail'), '--init-history', '--test-duration-ms', '400'])
         self.assertEqual(child.wait(timeout=8), 0, log.read_text())
         self.assertIn('[UI] HEALTH', log.read_text())
+        self.assert_graphics_shutdown(log)
 
 
 if __name__ == '__main__':
