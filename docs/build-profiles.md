@@ -143,6 +143,21 @@ pinned Noise trees through existing `FETCHCONTENT_SOURCE_DIR_MBEDTLS`,
 builds retain the same URL/hash checks. A successful local cached build does
 not verify fresh downloads or a hosted runner.
 
+## Simulator shutdown follow-up (2026-12-09)
+
+The first hosted Ubuntu normal/sanitized simulator runs failed 6/7 after reaching
+HEALTH: all three GUI E2EE cases crashed during SDL teardown. The runtime and
+LVGL pin were unchanged from main; executing previously omitted CTests exposed
+the defect. The corrected lifecycle and deterministic regression are described
+in [the simulator guide](../simulator/README.md#shutdown-lifecycle).
+
+The current simulator suite has **eight** CTests, including
+`simulator_shutdown_lifecycle`. Local fresh normal and ASan/UBSan builds pass
+8/8; GUI E2EE integration passes three repetitions per build, and the focused
+controller integration passes with TSan. No timeouts or exit expectations were
+relaxed. Corrected Ubuntu execution is pending, not claimed by local results.
+The existing workflow already executes the new CTest via the full suite.
+
 ## Executed baseline and regression results
 
 macOS/Apple Clang, Python 3.14.6; clean baseline and after-build directories under

@@ -14,6 +14,7 @@
 #include "trackpad_navigation.h"
 #include "menu_button.h"
 #include "ui_smoke.h"
+#include "simulator_lifecycle.h"
 
 static volatile sig_atomic_t interrupted;
 static atomic_bool close_requested;
@@ -225,6 +226,6 @@ int main(int argc, char **argv)
     messaging_destroy(s.controller);
     menu_button_deinit();
     trackpad_navigation_deinit(); SDL_SetEventFilter(NULL, NULL);
-    lv_deinit();
+    simulator_lvgl_shutdown();
     return result;
 }

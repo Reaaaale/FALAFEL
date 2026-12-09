@@ -47,6 +47,7 @@ target_link_libraries(lvgl PUBLIC SDL2::SDL2)
 
 add_executable(falafel_simulator
     src/main.c
+    src/simulator_lifecycle.c
     src/trackpad_navigation.c
     ../shared/gui/falafel_navigation.c
     ../shared/gui/falafel_gui.c
@@ -88,6 +89,12 @@ if(CMAKE_C_FLAGS MATCHES "-fsanitize")
 endif()
 
 enable_testing()
+add_executable(test_simulator_shutdown ../test/test_simulator_shutdown.c src/simulator_lifecycle.c)
+target_include_directories(test_simulator_shutdown PRIVATE src)
+target_link_libraries(test_simulator_shutdown PRIVATE lvgl::lvgl SDL2::SDL2)
+target_compile_options(test_simulator_shutdown PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME simulator_shutdown_lifecycle COMMAND test_simulator_shutdown)
+set_tests_properties(simulator_shutdown_lifecycle PROPERTIES TIMEOUT 10 ENVIRONMENT "SDL_VIDEODRIVER=dummy")
 add_test(NAME circular_gui_smoke COMMAND falafel_simulator --device 41 --peer 42
     --ui-smoke-test)
 set_tests_properties(circular_gui_smoke PROPERTIES TIMEOUT 40 ENVIRONMENT "SDL_VIDEODRIVER=dummy")

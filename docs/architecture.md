@@ -4,13 +4,30 @@ Last updated: 2026-12-09
 
 ## Current status
 
+2026-12-09 — Corrected simulator SDL/LVGL teardown after Linux CI exposed a
+pre-existing shutdown defect. LVGL 9.4's display-delete callback called SDL_Quit
+before releasing texture/renderer/window handles when reached through lv_deinit.
+The simulator now joins the worker, removes input hooks, deletes LVGL input
+devices/displays while SDL is alive, calls lv_sdl_quit, then lv_deinit. A real
+SDL/LVGL lifecycle regression fails against the old order and passes after the
+fix; LLDB confirms the old callback reaches SDL_DestroyTexture after SDL quit.
+The main and refactor HEAD runtime/test/config files were identical before this
+fix: the expanded CI exposed an existing bug, not changed E2EE behavior.
+Local macOS results: complete simulator suite 8/8 normal and 8/8 ASan/UBSan;
+all three GUI E2EE cases repeated three times in each build pass; controller
+integration passes with TSan. Linux CI's old ASan log was inspected; corrected
+Ubuntu execution remains pending because no local Linux/VM/container is available.
+No protocol, persistence, GUI artwork, firmware, relay or partition changes.
+See [shutdown diagnosis and reproduction](../simulator/README.md#shutdown-lifecycle).
+
 2026-12-09 — Build-foundation milestone implemented and locally verified.
 Five official profiles select existing projects; `s3_device` is unavailable.
 Host dependency pins and portable persistence source declarations are shared,
 with separate LVGL/platform configurations. Runtime/API/protocol/storage formats,
 GUI/assets/swipe timing, directories and partitions are unchanged. CI now
 executes simulator GUI/navigation/E2EE, S3 host, mTLS and Noise checks, including
-sanitizer variants and a macOS simulator job. Hosted CI has not yet run.
+sanitizer variants and a macOS simulator job. Initial local verification did not include hosted CI; the subsequent Linux
+shutdown failure and its local correction are recorded above.
 See [commands, baseline, actual results and limitations](build-profiles.md).
 
 2026-12-09 — Prepared the S3-only **sram-v5** draw-buffer experiment. Two

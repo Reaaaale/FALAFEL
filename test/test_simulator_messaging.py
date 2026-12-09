@@ -42,6 +42,7 @@ class Base(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.root = pathlib.Path(self.temp.name)
         self.children, self.files = [], []
+        self.child_logs = {}
         self.port = port()
         subprocess.run([FIXTURE, 'provision', str(self.root)], check=True, capture_output=True)
         self.relay = None
@@ -66,6 +67,7 @@ class Base(unittest.TestCase):
         self.files.append(f)
         child = subprocess.Popen(command, stdout=f, stderr=subprocess.STDOUT, env=env)
         self.children.append(child)
+        self.child_logs[child] = path
         return child, path
 
     def start_relay(self):
@@ -86,7 +88,8 @@ class Base(unittest.TestCase):
     def stop(self, child, expected=0):
         if child.poll() is None:
             child.terminate()
-        self.assertEqual(child.wait(timeout=8), expected)
+        self.assertEqual(child.wait(timeout=8), expected,
+                         self.child_logs[child].read_text(errors='replace'))
 
     def probe(self, name, own=1, duration=1200, text='hold', identity=None, mailbox=None, env=None):
         return self.spawn(name, [PROBE, str(own), str(3-own), str(self.port),

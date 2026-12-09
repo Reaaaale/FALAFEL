@@ -32,8 +32,8 @@ Software normal/sanitized checks pass; physical mTLS is not yet tested.
 
 Official profile: `python3 tools/build_profile.py mac_simulator` (default build
 `build/profiles/mac_simulator`). Existing manual commands below remain valid.
-See [build profiles and verification](../docs/build-profiles.md) for all seven
-executed CTests, sanitizer commands and Ubuntu/macOS CI coverage. Desktop LVGL
+See [build profiles and verification](../docs/build-profiles.md) for all eight
+current CTests, sanitizer commands and Ubuntu/macOS CI coverage. Desktop LVGL
 configuration and PNG assets stay separate from the S3 graphics project.
 
 ```sh
@@ -309,6 +309,73 @@ and all three rendered front poses match large-v4 byte for byte. Device speed
 and internal heap margin remain unmeasured; desktop behavior is unchanged.
 The Noise K network protocol/provider and relay remain unchanged; local mailbox
 retirement and the v2 persistence marker are described above.
+
+## Shutdown lifecycle
+
+2026-12-09: the expanded Ubuntu 24.04 CI exposed a pre-existing LVGL 9.4/SDL
+shutdown-order defect. `main` (`d8b78c9`) and the refactor commit (`96c265b`)
+had identical simulator main/controller, messaging test and LVGL configuration;
+the old CI built the simulator without executing its CTests.
+
+The Python tests send SIGTERM or inject a window-close event and require normal
+exit. The signal handler only sets a flag; the SDL filter latches close requests.
+The GUI loop requests worker stop and keeps dispatching events until `done` is
+published. The worker closes transport/resolver/socket and history/mailbox stores,
+erases crypto/identity state, then publishes `done` with release ordering. The
+GUI thread acquires that state and joins before freeing the controller. No
+worker ownership or wire/storage behavior needed changing.
+
+The failing path was the subsequent `lv_deinit()`: LVGL sets its global deinit
+flag, deletes displays, and its SDL `release_disp_cb` calls `lv_sdl_quit()` first.
+That invokes `SDL_Quit()`, which destroys SDL resources, before the callback
+calls `SDL_DestroyTexture`, `SDL_DestroyRenderer` and `SDL_DestroyWindow` on
+stale handles. Graphics-backend unloading makes this platform dependent.
+LLDB on the old-order reproducer confirms these two stops in sequence:
+
+```text
+lv_deinit (lv_init.c:440)
+  -> lv_cleanup_devices -> lv_display_delete
+  -> release_disp_cb (lv_sdl_window.c:530) -> lv_sdl_quit -> SDL_Quit
+  -> release_disp_cb (lv_sdl_window.c:537) -> SDL_DestroyTexture
+```
+
+This is a local breakpoint trace of the invalid order, not a symbolized Linux
+crash stack. The [original Linux ASan job](https://github.com/Reaaaale/FALAFEL/actions/runs/48269288268/job/148182656233)
+reports a T0 invalid-PC SEGV after `[UI] HEALTH`, then a nested sanitizer failure;
+it does not identify the exact Linux graphics-library instruction.
+
+`src/simulator_lifecycle.c` now deletes all LVGL input devices and displays
+before `lv_sdl_quit()`, then calls `lv_deinit()`. Main removes SDL watches/filter
+after joining the worker and before this helper. Vendor sources and dependency
+pins remain unchanged. Do not call SDL_Quit before deleting the LVGL displays,
+or deinitialize LVGL's allocator/timers before lv_sdl_quit deletes its event timer.
+
+CTest `simulator_shutdown_lifecycle` uses real LVGL and SDL dummy video, two
+displays/input devices and two init/shutdown cycles. Callbacks registered after
+the actual driver check that SDL remains initialized through display/object
+release, input devices are removed first, and teardown/reinitialization finishes.
+The old order fails `invalid_order=1`; the corrected order passes. Existing GUI
+integration backend selection, timeouts and exit expectations remain unchanged.
+`stop()` now includes the child's log on unexpected exit so CI retains ASan
+reports before temporary test files are deleted.
+
+Executed locally on macOS/Apple Clang: full simulator CTests **8/8 normal and
+8/8 ASan/UBSan**; the three GUI E2EE cases pass **three consecutive executions
+per build** (18 individual case executions before the full suites). Focused TSan
+controller integration passes (five cases), without reported races. The test
+count is now eight; older seven-test results below are historical.
+
+```sh
+ctest --test-dir build/simulator -R '^simulator_shutdown_lifecycle$' --output-on-failure
+ctest --test-dir build/simulator -R '^simulator_e2ee_integration$' --repeat until-fail:3 --output-on-failure
+ctest --test-dir build/simulator --output-on-failure --no-tests=error
+```
+
+Use a separate ASan/UBSan build as documented in `docs/build-profiles.md` and
+repeat the same commands. All session builds/logs were outside the repository.
+No local Linux, Docker or VM is available; corrected Ubuntu execution and its
+actual graphics backend still require the next normal/sanitized CI run. The old-order reproducer and LLDB trace use the original CMake
+platform link flags.
 
 ## Verification
 

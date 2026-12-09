@@ -1,5 +1,31 @@
 # Falafel development changelog
 
+## 2026-12-09 — Correct simulator SDL/LVGL shutdown order
+
+- Components: simulator main/lifecycle helper, simulator CMake, focused lifecycle
+  test, Python child-exit diagnostics and related project/build/simulator docs.
+- Root defect: LVGL 9.4's deinit-triggered SDL display callback quit SDL before
+  destroying texture/renderer/window handles. Delete LVGL inputs/displays while
+  SDL is alive, then stop SDL/event timer, then deinitialize LVGL. Worker join,
+  storage/transport shutdown and signal/window-close semantics are preserved.
+- Compared main d8b78c9 with refactor HEAD 96c265b: main/controller/test/config
+  sources identical before correction, same LVGL pin; new CI exposed the old bug.
+  Inspected Ubuntu normal/ASan job results, including the T0 invalid-PC ASan SEGV
+  after HEALTH. Linux ASan did not return a symbolized graphics-library stack.
+- Real SDL/LVGL lifecycle test: two windows/inputs, object deletion and two
+  initialization cycles. Old order fails invalid_order=1; corrected order passes.
+  Local LLDB confirms lv_deinit -> release_disp_cb -> SDL quit, followed by
+  release_disp_cb:537 -> SDL_DestroyTexture. No vendor patch or graphics change.
+- Executed: three GUI E2EE cases repeated three times per normal/sanitized build;
+  full simulator suite 8/8 normal + 8/8 ASan/UBSan PASS. Focused controller
+  integration passes with TSan (five Python cases), no reported races. All build
+  artifacts/fixture credentials remain temporary and outside the repository.
+- Python stop failures now include child logs; no timeout increase, disabled
+  tests or ignored crash status. Local Linux/VM/container unavailable; corrected
+  Ubuntu execution remains pending.
+- No E2EE protocol/message/persistence, shared GUI/assets, firmware, relay or
+  partition changes. No commit/push or hosted workflow execution initiated.
+
 ## 2026-12-09 — Build-foundation refactoring, milestone 1
 
 - Components: root/simulator/S3-host CMake, IDF persistence source declaration,
