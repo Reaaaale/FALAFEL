@@ -4,7 +4,7 @@
 
 static lv_obj_t *message_list;
 static lv_obj_t *empty_label;
-typedef struct { uint8_t id[16]; bool sent, read; lv_obj_t *row,*message,*label; } message_view;
+typedef struct { uint8_t id[16]; bool sent, read; lv_obj_t *row,*message,*label,*status; } message_view;
 static message_view views[1024];
 static unsigned view_count;
 
@@ -19,32 +19,20 @@ bool falafel_gui_send_preset(void)
 }
 static void preset_clicked(lv_event_t *event) { (void)event; falafel_gui_send_preset(); }
 
-static void back_clicked(lv_event_t *event) { (void)event; falafel_gui_go_back(); }
-static lv_obj_t *header_button(lv_obj_t *parent, const char *text, int32_t width, uint32_t color)
-{
-    lv_obj_t *button = lv_button_create(parent);
-    lv_obj_set_size(button, width, 40);
-    falafel_theme_style_button(button, color);
-    lv_obj_t *label = falafel_theme_create_label(button, text, &lv_font_montserrat_14,
-                                                  FALAFEL_COLOR_CREAM);
-    lv_obj_center(label);
-    return button;
-}
-
 lv_obj_t *falafel_messages_create(lv_obj_t *parent)
 {
     view_count=0;
     lv_obj_t *root = falafel_page_create(parent, "Messaggi");
 
     message_list = lv_obj_create(root);
-    lv_obj_set_size(message_list, LV_PCT(62), LV_PCT(34));
+    lv_obj_set_size(message_list, LV_PCT(74), LV_PCT(48));
     lv_obj_align(message_list, LV_ALIGN_TOP_MID, 0, 0);
-    lv_obj_set_y(message_list, LV_PCT(24));
+    lv_obj_set_y(message_list, LV_PCT(22));
     lv_obj_set_style_bg_color(message_list, lv_color_hex(FALAFEL_COLOR_SAGE), 0);
     lv_obj_set_style_border_color(message_list, lv_color_hex(FALAFEL_COLOR_SAGE), 0);
     lv_obj_set_style_border_width(message_list, 2, 0);
     lv_obj_set_style_radius(message_list, 8, 0);
-    lv_obj_set_style_pad_all(message_list, 10, 0);
+    lv_obj_set_style_pad_all(message_list, 3, 0);
     lv_obj_set_style_pad_row(message_list, 8, 0);
     lv_obj_set_flex_flow(message_list, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_scroll_dir(message_list, LV_DIR_VER);
@@ -52,29 +40,21 @@ lv_obj_t *falafel_messages_create(lv_obj_t *parent)
     lv_obj_set_style_bg_color(message_list, lv_color_hex(FALAFEL_COLOR_HORN_BLUE), LV_PART_SCROLLBAR);
 
     empty_label = falafel_theme_create_label(message_list, "Nessun messaggio disponibile",
-        &lv_font_montserrat_12, FALAFEL_COLOR_CREAM);
-    lv_obj_t *preset = header_button(root, "Invia: Sto arrivando", 220, FALAFEL_COLOR_SURFACE);
-    lv_obj_set_size(preset, LV_PCT(58), LV_PCT(9));
-    lv_obj_align(preset, LV_ALIGN_TOP_MID, 0, 0);
-    lv_obj_set_y(preset, LV_PCT(60));
+        &lv_font_montserrat_16, FALAFEL_COLOR_CREAM);
+    lv_obj_set_width(empty_label,LV_PCT(100));lv_label_set_long_mode(empty_label,LV_LABEL_LONG_WRAP);
+    lv_obj_set_style_text_align(empty_label,LV_TEXT_ALIGN_CENTER,0);
+    lv_obj_t *preset = falafel_page_button(root, "Invia: Sto arrivando", 68, 72);
+    lv_obj_set_height(preset,LV_PCT(9));falafel_theme_style_primary(preset);
+    lv_obj_set_style_text_font(lv_obj_get_child(preset,0),&lv_font_montserrat_16,0);
     lv_obj_add_event_cb(preset, preset_clicked, LV_EVENT_CLICKED, NULL);
-    lv_obj_t *back = header_button(root, LV_SYMBOL_LEFT " Indietro", 202, FALAFEL_COLOR_YELLOW);
-    lv_obj_set_size(back, LV_PCT(44), LV_PCT(10));
-    lv_obj_align(back, LV_ALIGN_TOP_MID, 0, 0);
-    lv_obj_set_y(back, LV_PCT(71));
-    lv_obj_add_event_cb(back, back_clicked, LV_EVENT_CLICKED, NULL);
-    lv_obj_t *scope = falafel_theme_create_label(root,
-        "Storico locale cifrato.\nLettura su questo dispositivo.", &lv_font_montserrat_12, FALAFEL_COLOR_CREAM);
-    lv_obj_set_style_text_align(scope, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_width(scope, LV_PCT(56));
-    lv_obj_align(scope, LV_ALIGN_TOP_MID, 0, 0);
-    lv_obj_set_y(scope, LV_PCT(83));
+    falafel_page_back(root, LV_SYMBOL_LEFT " Indietro");
     return root;
 }
 
 static void add_row(const char *text, bool sent, message_view *view)
 {
     if (message_list == NULL || text == NULL || text[0] == '\0') return;
+    bool follow=lv_obj_get_scroll_bottom(message_list)<=12;
     lv_obj_add_flag(empty_label, LV_OBJ_FLAG_HIDDEN);
     lv_obj_t *row = lv_obj_create(message_list);
     lv_obj_set_width(row, LV_PCT(100));
@@ -85,28 +65,32 @@ static void add_row(const char *text, bool sent, message_view *view)
     lv_obj_clear_flag(row, LV_OBJ_FLAG_SCROLLABLE);
 
     lv_obj_t *message = lv_obj_create(row);
-    lv_obj_set_width(message, LV_PCT(100));
+    lv_obj_set_width(message, LV_PCT(86));
     lv_obj_set_height(message, LV_SIZE_CONTENT);
     lv_obj_align(message, sent ? LV_ALIGN_TOP_RIGHT : LV_ALIGN_TOP_LEFT, 0, 0);
     lv_obj_set_style_bg_color(message, lv_color_hex(
-        sent ? FALAFEL_COLOR_HORN_BLUE : FALAFEL_COLOR_PALE), 0);
+        sent ? FALAFEL_COLOR_PEER : FALAFEL_COLOR_SURFACE), 0);
     lv_obj_set_style_border_color(message, lv_color_hex(FALAFEL_COLOR_SAGE), 0);
     lv_obj_set_style_border_width(message, 2, 0);
     lv_obj_set_style_radius(message, 6, 0);
-    lv_obj_set_style_pad_all(message, 11, 0);
+    lv_obj_set_style_pad_all(message, 8, 0);
     lv_obj_clear_flag(message, LV_OBJ_FLAG_SCROLLABLE);
 
-    lv_obj_t *label = falafel_theme_create_label(message, text, &lv_font_montserrat_14,
+    lv_obj_set_flex_flow(message,LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_style_pad_row(message,5,0);
+    lv_obj_t *label = falafel_theme_create_label(message, text, lv_obj_get_width(falafel_gui.content)>=400?&lv_font_montserrat_18:&lv_font_montserrat_16,
                                                   FALAFEL_COLOR_CREAM);
     lv_label_set_long_mode(label, LV_LABEL_LONG_WRAP);
     lv_obj_set_width(label, LV_PCT(100));
     lv_obj_set_height(label, LV_SIZE_CONTENT);
-    lv_obj_update_layout(label);
-    int32_t height=lv_obj_get_height(label)+22;
-    lv_obj_set_height(message,height);
-    lv_obj_set_height(row,height);
-    if(view) { view->row=row; view->message=message; view->label=label; }
-    lv_obj_scroll_to_view(row, LV_ANIM_ON);
+    lv_obj_t *status=falafel_theme_create_label(message,"",&lv_font_montserrat_12,FALAFEL_COLOR_CREAM);
+    lv_obj_set_style_text_opa(status,LV_OPA_80,0);
+    lv_obj_set_width(status,LV_PCT(100));lv_label_set_long_mode(status,LV_LABEL_LONG_WRAP);
+    lv_obj_add_flag(status,LV_OBJ_FLAG_HIDDEN);
+    lv_obj_update_layout(message);
+    lv_obj_set_height(row,lv_obj_get_height(message));
+    if(view) { view->row=row; view->message=message; view->label=label;view->status=status; }
+    if(follow)lv_obj_scroll_to_view(row, LV_ANIM_OFF);
 }
 
 void falafel_messages_add(const char *text, bool sent) { add_row(text,sent,NULL); }
@@ -122,11 +106,16 @@ void falafel_gui_message_update(const uint8_t id[16], bool sent, const char *tex
     view->read=read;
     const char *status=sent?(delivery==2?"Accettato dal destinatario":delivery==1?"In invio":"In attesa"):
         read?"Letto su questo dispositivo":"Da leggere";
-    char display[220]; snprintf(display,sizeof(display),"%s\n%s",text,status);
-    lv_label_set_text(view->label,display); lv_obj_update_layout(view->label);
-    int32_t height=lv_obj_get_height(view->label)+22;
-    lv_obj_set_height(view->message,height);
-    lv_obj_set_height(view->row,height);
+    bool follow=lv_obj_get_scroll_bottom(message_list)<=12;
+    if(strcmp(lv_label_get_text(view->label),text))lv_label_set_text(view->label,text);
+    if(strcmp(lv_label_get_text(view->status),status))lv_label_set_text(view->status,status);
+    lv_obj_clear_flag(view->status,LV_OBJ_FLAG_HIDDEN);
+    lv_obj_update_layout(view->message);
+    lv_obj_set_height(view->row,lv_obj_get_height(view->message));
+    if(follow) {
+        lv_obj_update_layout(message_list);
+        lv_obj_scroll_to_y(message_list,lv_obj_get_scroll_y(message_list)+lv_obj_get_scroll_bottom(message_list),LV_ANIM_OFF);
+    }
 }
 unsigned falafel_gui_message_count(void) { return view_count; }
 unsigned falafel_gui_message_cache_bytes(void) { return (unsigned)sizeof(views); }

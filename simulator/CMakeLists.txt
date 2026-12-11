@@ -9,8 +9,8 @@ find_package(Python3 COMPONENTS Interpreter REQUIRED)
 include(../cmake/simulator_messaging.cmake)
 set(FALAFEL_ROTATION_SOURCE "${CMAKE_CURRENT_BINARY_DIR}/falafel_rotation.c")
 set(FALAFEL_ROTATION_PNGS)
-set(FALAFEL_SPRITE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/assets/falafel_sprites/falafel_sprites")
-foreach(outfit taxi cuoco promemoria)
+set(FALAFEL_SPRITE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../shared/assets/sprites")
+foreach(outfit taxi cuoco promemoria parrucchiere tabacchino)
     foreach(frame RANGE 0 23)
         if(frame LESS 10)
             set(frame_name "0${frame}")
@@ -54,6 +54,18 @@ add_executable(falafel_simulator
     "${FALAFEL_ROTATION_SOURCE}"
     src/ui_smoke.c
     src/menu_button.c
+    src/ui_platform.c
+    ../shared/gui/falafel_router.c
+    ../shared/gui/falafel_settings.c
+    ../shared/gui/falafel_ui_backend.c
+    ../shared/gui/falafel_games.c
+    ../shared/gui/falafel_sudoku_layout.c
+    ../shared/games/falafel_sudoku.c
+    ../shared/games/falafel_sudoku_puzzles.c
+    ../shared/games/falafel_sudoku_stats.c
+    ../shared/ui/falafel_preferences.c
+    ../shared/ui/falafel_preferences_codec.c
+    ../shared/ui/falafel_ui_storage_slot.c
     src/ui_navigation.c
     ../shared/gui/falafel_theme.c
     ../shared/gui/falafel_status_bar.c
@@ -141,3 +153,38 @@ set_tests_properties(messaging_controller_integration simulator_e2ee_integration
 # test the real SDL software renderer explicitly. Interactive defaults stay native.
 set_tests_properties(simulator_e2ee_integration PROPERTIES
     ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_RENDER_DRIVER=software")
+
+add_executable(test_sudoku "${CMAKE_CURRENT_SOURCE_DIR}/../shared/gui/falafel_sudoku_layout.c" "${CMAKE_CURRENT_SOURCE_DIR}/../test/test_sudoku.c" "${CMAKE_CURRENT_SOURCE_DIR}/../shared/games/falafel_sudoku.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../shared/games/falafel_sudoku_puzzles.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../shared/games/falafel_sudoku_stats.c")
+target_include_directories(test_sudoku PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../shared/include")
+target_compile_options(test_sudoku PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME sudoku_logic COMMAND test_sudoku)
+set_tests_properties(sudoku_logic PROPERTIES TIMEOUT 20)
+
+add_executable(test_ui_preferences "${CMAKE_CURRENT_SOURCE_DIR}/../test/test_ui_preferences.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../shared/ui/falafel_preferences.c" "${CMAKE_CURRENT_SOURCE_DIR}/../shared/ui/falafel_preferences_codec.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../shared/ui/falafel_ui_storage_slot.c" "${CMAKE_CURRENT_SOURCE_DIR}/../shared/gui/falafel_ui_backend.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../shared/games/falafel_sudoku.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../shared/games/falafel_sudoku_puzzles.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../shared/games/falafel_sudoku_stats.c")
+target_include_directories(test_ui_preferences PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../shared/include")
+target_compile_options(test_ui_preferences PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME ui_preferences COMMAND test_ui_preferences)
+set_tests_properties(ui_preferences PROPERTIES TIMEOUT 20)
+
+add_executable(ui_platform_probe ../test/ui_platform_probe.c src/ui_platform.c
+    ../shared/ui/falafel_preferences.c ../shared/ui/falafel_preferences_codec.c
+    ../shared/ui/falafel_ui_storage_slot.c ../shared/gui/falafel_ui_backend.c
+    ../shared/games/falafel_sudoku.c
+    ../shared/games/falafel_sudoku_puzzles.c
+    ../shared/games/falafel_sudoku_stats.c)
+target_include_directories(ui_platform_probe PRIVATE ../shared/include src)
+target_link_libraries(ui_platform_probe PRIVATE Threads::Threads)
+target_compile_options(ui_platform_probe PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME ui_file_persistence COMMAND ${Python3_EXECUTABLE}
+    "${CMAKE_CURRENT_SOURCE_DIR}/../test/test_ui_platform.py" $<TARGET_FILE:ui_platform_probe>)
+set_tests_properties(ui_file_persistence PROPERTIES TIMEOUT 30)
+
+add_test(NAME sudoku_catalog_audit COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/../tools/verify_sudoku_catalog.py")
+set_tests_properties(sudoku_catalog_audit PROPERTIES TIMEOUT 20)

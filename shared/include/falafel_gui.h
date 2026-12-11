@@ -11,6 +11,8 @@ typedef enum {
     FALAFEL_PERSONALITY_TAXI = 0,
     FALAFEL_PERSONALITY_COOK,
     FALAFEL_PERSONALITY_REMINDER,
+    FALAFEL_PERSONALITY_HAIRDRESSER,
+    FALAFEL_PERSONALITY_TOBACCONIST,
     FALAFEL_PERSONALITY_COUNT
 } falafel_personality_t;
 
@@ -22,6 +24,7 @@ typedef enum {
     FALAFEL_PAGE_GAMES,
     FALAFEL_PAGE_SETTINGS,
     FALAFEL_PAGE_COMPOSER,
+    FALAFEL_PAGE_SUDOKU,
     FALAFEL_PAGE_COUNT
 } falafel_gui_page_t;
 
@@ -29,6 +32,10 @@ typedef enum {
  * never from a GPIO ISR. Opens Menu from any page; repeated presses are inert. */
 void falafel_gui_menu_button_pressed(void);
 void falafel_gui_open_menu(void);
+/** Opens Settings, retaining the previous page for Back. */
+void falafel_gui_open_settings(void);
+/** GUI-task lifecycle hook: pauses game time on application suspension. */
+void falafel_gui_set_suspended(bool suspended);
 void falafel_gui_navigate(falafel_gui_page_t page);
 void falafel_gui_go_back(void);
 falafel_gui_page_t falafel_gui_current_page(void);

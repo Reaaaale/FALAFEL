@@ -1,14 +1,13 @@
 #include "falafel_gui_internal.h"
 
-static const char *names[FALAFEL_PERSONALITY_COUNT] = {"Taxi", "Cuoco", "Promemoria"};
-static lv_obj_t *title_label, *art_stage, *character_image, *message_button;
+static const char *names[FALAFEL_PERSONALITY_COUNT] = {"Taxi", "Cuoco", "Promemoria", "Parrucchiere", "Tabacchino"};
+static lv_obj_t *title_label, *art_stage, *character_image, *message_button, *unread_badge;
 static lv_timer_t *rotation_timer;
 static falafel_personality_t pending_personality, displayed_outfit;
 static int8_t rotation_direction;
 static uint8_t rotation_steps_remaining;
 static uint32_t rotation_started_at;
 static bool rotation_frame_drawn;
-static lv_obj_t *markers[FALAFEL_PERSONALITY_COUNT];
 
 enum {
     HOME_SWIPE_MIN_DISTANCE = 50,
@@ -24,6 +23,11 @@ typedef struct {
 } home_pointer_gesture_t;
 
 static home_pointer_gesture_t pointer_gesture;
+
+/* LVGL clips overflow to the parent's explicit extended draw area. This
+ * bounded margin exposes the unread badge without enlarging the hit target. */
+static void badge_draw_margin(lv_event_t *event)
+{ lv_event_set_ext_draw_size(event,20); }
 
 static void messages_clicked(lv_event_t *event)
 {
@@ -130,7 +134,7 @@ bool falafel_gui_is_personality_animating(void)
 bool falafel_gui_next_personality(void)
 {
     if (!falafel_gui_is_home_active()) return false;
-    if (falafel_gui.personality >= FALAFEL_PERSONALITY_REMINDER) return false;
+    if (falafel_gui.personality >= FALAFEL_PERSONALITY_COUNT - 1) return false;
     return select_personality((falafel_personality_t)(falafel_gui.personality + 1), -1);
 }
 
@@ -220,29 +224,34 @@ lv_obj_t *falafel_home_create(lv_obj_t *parent)
 
     lv_obj_t *notification = lv_button_create(root);
     message_button = notification;
+    lv_obj_add_flag(notification, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
     lv_obj_set_size(notification, 44, 40);
     /* Anchor the bottom edge: the fixed-size touch target must clear the
      * scaled chef hat on smaller prototypes as well as the 466px reference. */
     lv_obj_align(notification, LV_ALIGN_TOP_MID, 0, diameter * 134 / 466 - 40);
     falafel_theme_style_button(notification, FALAFEL_COLOR_ACCENT);
+    lv_obj_add_event_cb(notification, badge_draw_margin, LV_EVENT_REFR_EXT_DRAW_SIZE, NULL);
+    lv_obj_refresh_ext_draw_size(notification);
+    lv_obj_set_style_pad_all(notification, 0, 0);
     lv_obj_set_style_radius(notification, 14, 0);
+    lv_obj_set_style_clip_corner(notification, false, 0);
     lv_obj_set_style_border_width(notification, 0, 0);
     lv_obj_t *icon = falafel_theme_create_label(notification, LV_SYMBOL_ENVELOPE,
                                                &lv_font_montserrat_18, FALAFEL_COLOR_CREAM);
     lv_obj_center(icon);
+    unread_badge = falafel_theme_create_label(notification, "", &lv_font_montserrat_14, FALAFEL_COLOR_INK);
+    lv_obj_set_style_bg_color(unread_badge, lv_color_hex(FALAFEL_COLOR_CREAM), 0);
+    lv_obj_set_style_bg_opa(unread_badge, LV_OPA_COVER, 0);
+    lv_obj_set_style_radius(unread_badge, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_pad_hor(unread_badge, 5, 0);
+    lv_obj_set_style_pad_ver(unread_badge, 3, 0);
+    lv_obj_align(unread_badge, LV_ALIGN_TOP_RIGHT, 12, -12);
+    lv_obj_add_flag(unread_badge, LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_event_cb(notification, messages_clicked, LV_EVENT_CLICKED, NULL);
 
-    title_label = falafel_theme_create_label(root, "Taxi", &lv_font_montserrat_16,
+    title_label = falafel_theme_create_label(root, "Taxi", diameter >= 400 ? &lv_font_montserrat_22 : &lv_font_montserrat_18,
                                               FALAFEL_COLOR_WHITE);
-    lv_obj_align(title_label, LV_ALIGN_BOTTOM_MID, 0, -diameter * 76 / 466);
-    for (int i = 0; i < FALAFEL_PERSONALITY_COUNT; ++i) {
-        markers[i] = lv_obj_create(root);
-        lv_obj_remove_style_all(markers[i]);
-        lv_obj_set_size(markers[i], 5, 5);
-        lv_obj_align(markers[i], LV_ALIGN_BOTTOM_MID, (i - 1) * 14, -diameter * 57 / 466);
-        lv_obj_set_style_bg_opa(markers[i], LV_OPA_COVER, 0);
-        lv_obj_set_style_radius(markers[i], LV_RADIUS_CIRCLE, 0);
-    }
+    lv_obj_align(title_label, LV_ALIGN_BOTTOM_MID, 0, -diameter * 62 / 466);
     rotation_timer = lv_timer_create(rotation_step, HOME_FRAME_MS, NULL);
     lv_timer_pause(rotation_timer);
     lv_obj_add_event_cb(root, home_deleted, LV_EVENT_DELETE, NULL);
@@ -260,8 +269,10 @@ void falafel_home_refresh(void)
     }
     lv_obj_set_style_bg_color(message_button, lv_color_hex(falafel_gui.unread_count
         ? FALAFEL_COLOR_ACCENT : FALAFEL_COLOR_SURFACE), 0);
+    if (falafel_gui.unread_count) {
+        if (falafel_gui.unread_count > 99) lv_label_set_text(unread_badge, "99+");
+        else lv_label_set_text_fmt(unread_badge, "%u", (unsigned)falafel_gui.unread_count);
+        lv_obj_clear_flag(unread_badge, LV_OBJ_FLAG_HIDDEN);
+    } else lv_obj_add_flag(unread_badge, LV_OBJ_FLAG_HIDDEN);
     lv_label_set_text(title_label, names[falafel_gui.personality]);
-    for (int i = 0; i < FALAFEL_PERSONALITY_COUNT; ++i)
-        lv_obj_set_style_bg_color(markers[i], lv_color_hex(
-            i == (int)falafel_gui.personality ? FALAFEL_COLOR_ACCENT : FALAFEL_COLOR_MUTED), 0);
 }

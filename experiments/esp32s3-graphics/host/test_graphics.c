@@ -9,6 +9,9 @@
 #include "graphics_gui.h"
 #include "graphics_layout.h"
 #include "graphics_display_policy.h"
+#include "falafel_sudoku.h"
+#include "falafel_ui_backend.h"
+#include "falafel_preferences.h"
 
 static lv_indev_t *pointer;
 static lv_indev_data_t sample;
@@ -25,12 +28,12 @@ static lv_image_decoder_open_f_t original_open;
 static unsigned completed_traces;
 static uint32_t emulated_flush_ms;
 static lv_obj_t *character;
-extern const uint32_t falafel_asset_hashes[3][24];
+extern const uint32_t falafel_asset_hashes[FALAFEL_PERSONALITY_COUNT][FALAFEL_ROTATION_FRAME_COUNT];
 extern const lv_area_t falafel_asset_bounds;
 
 static void verify_assets(void)
 {
-    for (unsigned outfit = 0; outfit < 3; ++outfit) {
+    for (unsigned outfit = 0; outfit < FALAFEL_PERSONALITY_COUNT; ++outfit) {
         for (unsigned frame = 0; frame < 24; ++frame) {
             const lv_image_dsc_t *asset = &falafel_asset_rotation[outfit][frame];
             lv_image_decoder_dsc_t decoded;
@@ -172,7 +175,7 @@ static void verify_layout(void)
             ++markers;
         }
     }
-    assert(character && envelope && title && markers == 3);
+    assert(character && envelope && title && markers == 0);
     assert(lv_obj_get_width(envelope) == 56 && lv_obj_get_height(envelope) == 48);
     assert(lv_obj_get_style_text_font(title, 0) == &lv_font_montserrat_24);
     assert(lv_obj_get_style_text_font(lv_obj_get_child(envelope, 0), 0) == &lv_font_montserrat_22);
@@ -183,7 +186,7 @@ static void verify_layout(void)
     lv_obj_get_coords(character, &art);
     lv_obj_get_coords(envelope, &button);
     lv_obj_get_coords(title, &text);
-    /* Common crop contains every pose/outfit, so these gaps hold for all 72. */
+    /* Common crop contains every pose/outfit, so these gaps hold for all 120. */
     assert(art.y1 - button.y2 >= 8);
     assert(text.y1 - art.y2 >= 16);
 }
@@ -254,6 +257,161 @@ static void turn(bool left, falafel_personality_t destination)
     capture();
 }
 
+static lv_obj_t *named(lv_obj_t *root, const char *text)
+{
+    if (lv_obj_has_flag(root, LV_OBJ_FLAG_HIDDEN)) return NULL;
+    if (lv_obj_check_type(root, &lv_label_class) && !strcmp(lv_label_get_text(root), text))
+        return lv_obj_get_parent(root);
+    for (uint32_t i = 0; i < lv_obj_get_child_count(root); ++i) {
+        lv_obj_t *found = named(lv_obj_get_child(root, (int32_t)i), text);
+        if (found) return found;
+    }
+    return NULL;
+}
+static void tap(lv_obj_t *object)
+{
+    assert(object);lv_obj_update_layout(falafel_gui.content);
+    lv_area_t box;lv_obj_get_coords(object,&box);
+    int x=(box.x1+box.x2)/2,y=(box.y1+box.y2)/2;
+    touch(x,y,true);advance(5);touch(x,y,false);advance(5);
+}
+static lv_obj_t *popup_overlay(void) {return lv_obj_get_child(falafel_gui.sudoku,-1);}
+static bool popup_visible(void) {return !lv_obj_has_flag(popup_overlay(),LV_OBJ_FLAG_HIDDEN);}
+static void key_value(unsigned value)
+{
+    assert(popup_visible());char text[2]={(char)('0'+value),0};
+    tap(named(popup_overlay(),value?text:"Canc"));assert(!popup_visible());
+}
+static void outside_popup(void)
+{
+    lv_obj_t *popup=lv_obj_get_child(popup_overlay(),0);lv_area_t box;lv_obj_get_coords(popup,&box);
+    const int points[4][2]={{240,10},{240,470},{10,240},{470,240}};
+    for(unsigned i=0;i<4;++i) {
+        int x=points[i][0],y=points[i][1];
+        if(x>=box.x1&&x<=box.x2&&y>=box.y1&&y<=box.y2)continue;
+        touch(x,y,true);advance(5);touch(x,y,false);advance(5);assert(!popup_visible());return;
+    }
+    assert(false);
+}
+static void verify_game_ui(void)
+{
+    falafel_gui_open_menu();tap(named(falafel_gui.menu,"Giochi"));tap(named(falafel_gui.games,"Gioca a Sudoku"));
+    falafel_sudoku_session_t *session=falafel_preferences_sudoku();
+    assert(falafel_gui.page==FALAFEL_PAGE_SUDOKU&&session->game.state==FALAFEL_SUDOKU_NOT_STARTED);
+    lv_obj_t *board=lv_obj_get_child(falafel_gui.sudoku,2);
+    assert(lv_obj_get_child_count(board)==39);
+    unsigned given=0;while(!session->game.clues[given])++given;
+    tap(lv_obj_get_child(board,(int32_t)given));
+    assert(session->game.state==FALAFEL_SUDOKU_NOT_STARTED && session->stats.started==0 && !popup_visible());
+    unsigned editable=0;while(session->game.clues[editable])++editable;
+    for(unsigned i=0;i<36;++i) {
+        lv_obj_t *cell=lv_obj_get_child(board,(int32_t)i);tap(cell);
+        if(session->game.clues[i]) {
+            assert(!popup_visible());
+            assert(lv_color_eq(lv_obj_get_style_bg_color(cell,0),lv_color_hex(FALAFEL_COLOR_CREAM)));
+            continue;
+        }
+        assert(popup_visible());inside_circle(lv_obj_get_child(popup_overlay(),0));
+        uint64_t errors=session->game.errors;outside_popup();assert(session->game.errors==errors);
+    }
+    assert(session->stats.started==1);
+    lv_obj_t *cell=lv_obj_get_child(board,(int32_t)editable);
+    uint8_t wrong=(uint8_t)(session->game.solution[editable]%6+1);
+    for(unsigned i=0;i<100;++i) {
+        uint64_t before=session->game.errors;
+        tap(cell);key_value(wrong);assert(session->game.errors==before+1);
+        tap(cell);key_value(wrong);assert(session->game.errors==before+1);
+        tap(cell);key_value(0);assert(session->game.cells[editable]==0);
+        assert(session->game.state==FALAFEL_SUDOKU_PLAYING);
+    }
+    tap(cell);tap(named(popup_overlay(),LV_SYMBOL_CLOSE));assert(!popup_visible());
+    for(unsigned i=0;i<36;++i)if(!session->game.clues[i]) {
+        tap(lv_obj_get_child(board,(int32_t)i));key_value(session->game.solution[i]);
+    }
+    assert(session->game.state==FALAFEL_SUDOKU_WON&&session->stats.completed==1);
+    assert(named(falafel_gui.sudoku,"Complimenti!")&&named(falafel_gui.sudoku,"Torna ai giochi"));
+    uint64_t completed=session->stats.completed,time=session->game.elapsed_ms;
+    advance(1000);assert(session->stats.completed==completed&&session->game.elapsed_ms==time);
+    assert(!falafel_sudoku_set(session,editable,0,999999));
+    uint32_t previous_id=session->game.puzzle_id;tap(named(falafel_gui.sudoku,"Nuova partita"));
+    assert(session->game.puzzle_id!=previous_id&&session->game.state==FALAFEL_SUDOKU_NOT_STARTED);
+    editable=0;while(session->game.clues[editable])++editable;
+    cell=lv_obj_get_child(board,(int32_t)editable);tap(cell);key_value(session->game.solution[editable]);
+    uint8_t value=session->game.cells[editable];tap(named(falafel_gui.sudoku,"Indietro"));
+    assert(session->game.state==FALAFEL_SUDOKU_PAUSED);time=session->game.elapsed_ms;
+    advance(1000);assert(session->game.elapsed_ms==time);
+    tap(named(falafel_gui.games,"Riprendi Sudoku"));assert(session->game.state==FALAFEL_SUDOKU_PLAYING&&session->game.cells[editable]==value);
+    uint32_t kept_id=session->game.puzzle_id;
+    uint64_t started=session->stats.started,errors=session->game.errors;
+    tap(named(falafel_gui.sudoku,"Nuova"));
+    assert(session->game.state==FALAFEL_SUDOKU_PAUSED && !popup_visible());
+    assert(named(falafel_gui.sudoku,"Nuova partita?"));
+    time=session->game.elapsed_ms;advance(1000);assert(session->game.elapsed_ms==time);
+    tap(named(falafel_gui.sudoku,"Continua partita"));
+    assert(session->game.state==FALAFEL_SUDOKU_PLAYING && session->game.puzzle_id==kept_id);
+    assert(session->stats.started==started && session->game.errors==errors && session->game.cells[editable]==value);
+    tap(named(falafel_gui.sudoku,"Nuova"));tap(named(falafel_gui.sudoku,"Inizia nuova"));
+    assert(session->game.puzzle_id!=kept_id && session->game.state==FALAFEL_SUDOKU_NOT_STARTED);
+    assert(session->stats.started==started);
+    tap(lv_obj_get_child(board,0));
+    if(popup_visible())outside_popup();
+    if(session->game.state==FALAFEL_SUDOKU_NOT_STARTED) {
+        unsigned e=0;while(session->game.clues[e])++e;tap(lv_obj_get_child(board,(int32_t)e));outside_popup();
+    }
+    falafel_gui_set_suspended(true);time=session->game.elapsed_ms;advance(1000);
+    assert(session->game.state==FALAFEL_SUDOKU_PAUSED&&session->game.elapsed_ms==time);
+    falafel_gui_set_suspended(false);assert(session->game.state==FALAFEL_SUDOKU_PLAYING);
+    falafel_gui_open_settings();assert(session->game.state==FALAFEL_SUDOKU_PAUSED);
+    falafel_gui_go_back();assert(falafel_gui.page==FALAFEL_PAGE_SUDOKU&&session->game.state==FALAFEL_SUDOKU_PLAYING);
+    puts("PASS: 6x6 touch popup, outside/close dismissal, 100 errors without loss, immutable clues, victory once, New, navigation and suspension");
+}
+/* Explicit test backend; never linked into an application. */
+static uint8_t test_record[FALAFEL_UI_STATE_BYTES],test_brightness=60;
+static uint32_t test_saved_ticket,test_day=20261210;
+static uint64_t test_clock=100000;
+static uint64_t test_time(void *p) {(void)p;return test_clock;}
+static bool test_load(void *p,uint8_t bytes[FALAFEL_UI_STATE_BYTES])
+{(void)p;memcpy(bytes,test_record,sizeof(test_record));return true;}
+static bool test_save(void *p,const uint8_t bytes[FALAFEL_UI_STATE_BYTES],uint32_t ticket)
+{(void)p;memcpy(test_record,bytes,sizeof(test_record));test_saved_ticket=ticket;return true;}
+static bool test_saved(void *p,uint32_t *ticket,bool *success)
+{(void)p;*ticket=test_saved_ticket;*success=true;return *ticket!=0;}
+static bool test_date(void *p,uint32_t *day) {(void)p;*day=test_day;return true;}
+static bool test_bright(void *p,uint8_t value) {(void)p;test_brightness=value;return true;}
+static void test_status(void *p,falafel_ui_status_t *status)
+{
+    (void)p;status->brightness_available=status->brightness_writable=status->brightness_persistent=true;
+    status->brightness=test_brightness;
+}
+static void verify_daily_and_settings(void)
+{
+    falafel_sudoku_view_leave();falafel_preferences_export(test_record);
+    falafel_ui_backend_t backend={.read_status=test_status,.set_brightness=test_bright,.local_day=test_date,.monotonic_ms=test_time,
+        .load_preferences=test_load,.save_preferences=test_save,.preferences_result=test_saved};
+    falafel_ui_set_backend(&backend);falafel_preferences_init();
+    uint32_t id=falafel_preferences_sudoku()->game.puzzle_id;test_day=20261211;falafel_sudoku_view_open();
+    assert(falafel_preferences_sudoku()->game.puzzle_id==id);
+    uint64_t elapsed=falafel_preferences_sudoku()->game.elapsed_ms;
+    test_clock+=500;advance(60);assert(falafel_preferences_sudoku()->game.elapsed_ms==elapsed+500);
+    test_clock+=300000;advance(60);assert(falafel_preferences_sudoku()->game.elapsed_ms==elapsed+500);
+    falafel_gui_open_settings();tap(named(falafel_gui.settings,"Display"));
+    lv_obj_t *slider=NULL;
+    for(uint32_t i=0;i<lv_obj_get_child_count(falafel_gui.settings);++i) {
+        lv_obj_t *child=lv_obj_get_child(falafel_gui.settings,(int32_t)i);
+        if(lv_obj_check_type(child,&lv_slider_class))slider=child;
+    }
+    assert(slider&&!lv_obj_has_flag(slider,LV_OBJ_FLAG_HIDDEN));
+    lv_obj_update_layout(falafel_gui.settings);lv_area_t box;lv_obj_get_coords(slider,&box);
+    int x=box.x1+(box.x2-box.x1)*3/4,y=(box.y1+box.y2)/2;
+    touch(x,y,true);advance(5);touch(x,y,false);advance(5);assert(test_brightness>=70&&test_brightness<=85);
+    falafel_preferences_poll(lv_tick_get()+6000);falafel_preferences_poll(lv_tick_get()+8000);
+    falafel_preferences_t stored;assert(falafel_preferences_decode(&stored,test_record,sizeof(test_record)));
+    assert(stored.brightness==test_brightness);
+    falafel_gui_go_back();falafel_gui_go_back();assert(falafel_gui.page==FALAFEL_PAGE_SUDOKU);
+    falafel_ui_set_backend(NULL);
+    puts("PASS: midnight retains current puzzle, shared Settings return and brightness persistence");
+}
+
 int main(void)
 {
     clock_t started = clock();
@@ -268,7 +426,7 @@ int main(void)
     }
     assert(original_open);
     verify_assets();
-    printf("All 72 native frames match converter hashes through LVGL C LZ4 decoder\n");
+    printf("All 120 native frames match converter hashes through LVGL C LZ4 decoder\n");
     lv_display_t *display = lv_display_create(480, 480);
     assert(display);
     lv_display_set_color_format(display, LV_COLOR_FORMAT_RGB565);
@@ -283,7 +441,7 @@ int main(void)
     falafel_graphics_create();
     assert(!lv_obj_get_style_clip_corner(falafel_gui.content, 0));
     assert(falafel_gui_is_home_active());
-    assert(!falafel_gui.messages && !falafel_gui.composer && !falafel_gui.menu);
+    assert(falafel_gui.messages && falafel_gui.menu && falafel_gui.settings && !falafel_gui.composer);
     lv_obj_update_layout(lv_screen_active());
     watch_images(lv_screen_active());
     advance(20);
@@ -295,7 +453,11 @@ int main(void)
     assert(!falafel_gui_is_personality_animating());
     turn(true, FALAFEL_PERSONALITY_COOK);
     turn(true, FALAFEL_PERSONALITY_REMINDER);
+    turn(true, FALAFEL_PERSONALITY_HAIRDRESSER);
+    turn(true, FALAFEL_PERSONALITY_TOBACCONIST);
     assert(!falafel_gui_next_personality());
+    turn(false, FALAFEL_PERSONALITY_HAIRDRESSER);
+    turn(false, FALAFEL_PERSONALITY_REMINDER);
     turn(false, FALAFEL_PERSONALITY_COOK);
     turn(false, FALAFEL_PERSONALITY_TAXI);
     /* A blocked link must be reported honestly rather than looking sub-second
@@ -305,10 +467,18 @@ int main(void)
     emulated_flush_ms = 0;
     turn(false, FALAFEL_PERSONALITY_TAXI);
     falafel_gui_open_messages();
-    assert(falafel_gui_is_home_active() && !falafel_gui.messages);
+    assert(falafel_gui_is_messages_active());
+    falafel_gui_go_back();
+    assert(falafel_gui_is_home_active());
+    falafel_gui_open_settings();
+    assert(falafel_gui_current_page() == FALAFEL_PAGE_SETTINGS);
+    falafel_gui_go_back();
+    assert(falafel_gui_is_home_active());
+    verify_game_ui();
+    verify_daily_and_settings();
     lv_display_delete(display);
     lv_deinit();
-    puts("PASS: RGB565 partial rendering, pointer swipes, 24 drawn frames, rear outfit swap, busy/bounds, Home-only adapter");
+    puts("PASS: RGB565 partial rendering, pointer swipes, 24 drawn frames, rear outfit swap, busy/bounds, shared UI adapter");
     printf("Render test CPU time: %.3f seconds\n", (double)(clock() - started) / CLOCKS_PER_SEC);
     return 0;
 }

@@ -1,3 +1,4 @@
-# Graphics-only 16 MiB layout; no OTA, credentials or message storage.
+# 16 MiB UI demo: isolated preferences only; no OTA, credentials or message storage.
 # Name, Type, SubType, Offset, Size
+ui_nvs, data, nvs, 0x9000, 0x6000
 factory, app, factory, 0x10000, 0xFF0000

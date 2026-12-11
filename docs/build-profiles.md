@@ -1,5 +1,18 @@
 # Build foundation and official profiles
 
+2026-12-11 UI refinement: shared pages/Sudoku are polished without changing
+profile selection, storage format, partition table or sprite pipelines. Full
+macOS 13/13 and S3 host 6/6 pass normal and ASan/UBSan; root 20/20 passes. The
+current SRAM image is 3,315,008 bytes. Montserrat 28 remains required in existing
+S3 sdkconfigs. [Current UI and physical acceptance](gui-release-readiness.md).
+
+2026-12-10 UI update: `mac_simulator` and `s3_graphics` share Settings, routing
+and hard Sudoku 6x6; 120 PNG sources and both sprite pipelines are retained. Current
+verification: macOS 13/13 normal and ASan/UBSan; S3 host 6/6 normal and ASan/UBSan;
+root regressions 20/20. The preceding enlarged-grid image was 3,312,576 bytes. The app partition is
+unchanged; isolated UI NVS occupies 0x9000..0xEFFF. Earlier source-count/size
+tables below are historical. See [UI backends, limits and commands](gui-phase2.md).
+
 Milestone 1, 2026-12-09. Profiles select existing projects and defaults; they do
 not create new runtime implementations. No directory move, GUI unification,
 protocol/API/storage change, partition change or asset/timing change is included.
@@ -233,5 +246,6 @@ separate pinned cross-build job is prepared in a later authorized milestone.
 
 Next: review this milestone and run hosted Actions when explicitly publishing
 the branch. Confirm Linux/macOS jobs and investigate any timing flakes before
-starting another refactoring milestone. Unified GUI, messaging-service extraction
-and `s3_device` remain planned, outside this change.
+starting another refactoring milestone. Shared GUI pages have since been
+implemented in the [UI milestone](gui-phase2.md); messaging-service extraction
+and integrated `s3_device` networking remain planned.

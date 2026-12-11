@@ -5,7 +5,7 @@ import struct
 import sys
 source, target = map(pathlib.Path, sys.argv[1:])
 if source.is_dir():
-    personalities = ('taxi', 'cuoco', 'promemoria')  # falafel_personality_t order
+    personalities = ('taxi', 'cuoco', 'promemoria', 'parrucchiere', 'tabacchino')  # falafel_personality_t order
     lines = ['/* Generated outfit PNGs: compressed, read-only data. */',
              '#include "falafel_gui_internal.h"']
     total = 0
@@ -37,16 +37,6 @@ if source.is_dir():
         lines.append('},')
     lines.append('};')
     target.write_text('\n'.join(lines)+'\n')
-    print(f"Embedded 72 outfit PNGs ({w}x{h}): {total} compressed bytes")
+    print(f"Embedded 120 outfit PNGs ({w}x{h}): {total} compressed bytes")
     sys.exit(0)
-data = source.read_bytes()
-if data[:8] != b'\x89PNG\r\n\x1a\n' or data[12:16] != b'IHDR':
-    raise ValueError('Expected PNG with IHDR')
-w, h = struct.unpack('>II', data[16:24])
-lines = ['/* Generated from simulator/assets/falafel.png. */', '#include "lvgl.h"',
-         'static const uint8_t pixels[] = {']
-lines.extend(','.join(f'0x{b:02x}' for b in data[i:i+24])+',' for i in range(0,len(data),24))
-lines.extend(['};', 'const lv_image_dsc_t falafel_asset_character = {',
-              '.header.magic=LV_IMAGE_HEADER_MAGIC, .header.cf=LV_COLOR_FORMAT_RAW_ALPHA,',
-              f'.header.w={w}, .header.h={h}, .data_size=sizeof(pixels), .data=pixels', '};'])
-target.write_text('\n'.join(lines)+'\n')
+raise ValueError('Expected sprite directory')

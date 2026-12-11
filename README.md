@@ -1,9 +1,27 @@
 # Falafel Device
 
+2026-12-11 UI refinement: consistent titles/Back and primary actions, real unread
+badge, readable Settings rows, larger desktop message bubbles, Sudoku peer/value
+highlighting, resume card, protected New-game flow and clearer victory metrics.
+The 336px grid, sprites/swipes and backend protocols remain. Full macOS 13/13
+and S3 host 6/6 pass normal and ASan/UBSan; root regressions 20/20 pass; native
+Cocoa/Metal flow and S3 build pass. Physical S3 acceptance is pending.
+See [current UI, resource results and remaining acceptance](docs/gui-release-readiness.md).
+
+Current Sudoku milestone (2026-12-10): shared offline hard 6x6 Sudoku is
+implemented with 2x3 blocks, popup-only input, unlimited errors, exact 36-cell
+victory, monotonic pause/resume timing, records and versioned file/NVS restore.
+Home, five personalities and swipe/rotation are unchanged. macOS tests 13/13
+normal and ASan/UBSan; S3 host tests 6/6 normal and ASan/UBSan; root 20/20;
+S3 build and native Cocoa/Metal flow pass. Hardware validation remains open.
+See [rules, migration, test matrix and commands](docs/sudoku.md).
+
+
+
 Falafel is a portable C11 application core plus an LVGL desktop simulator for a
 paired-device messaging experiment. Two simulator instances now exchange E2EE
 mailbox messages through a self-hosted relay, with offline recovery.
-Taxi/Cuoco/Promemoria selection is local in the encrypted simulator.
+All five personality selections remain local in the encrypted simulator.
 
 The ESP32-C6 lab firmware now integrates the existing E2EE mailbox/link with
 Wi-Fi/TCP, explicitly provisioned identities and NVS. Host/SDL integration and
@@ -31,7 +49,7 @@ cmake --build build/simulator
 ctest --test-dir build/simulator --output-on-failure
 ```
 
-The simulator's nine CTests include SDL-only and LVGL shutdown/rendering checks.
+The simulator's thirteen CTests include SDL-only and LVGL shutdown/rendering checks.
 Headless GUI tests explicitly use dummy/software; local ASan/UBSan suites pass
 with two SDL versions. The original Linux offscreen/OpenGL leak remains open;
 see [LSan evidence and scoped CI workaround](docs/simulator-lsan.md).
@@ -50,9 +68,9 @@ application→transport→relay→transport→application integration test. The 
 has SDL input/rendering, controller and two-window E2EE integration tests.
 A physical-menu-button action (F2 in the simulator) opens Messaggi, Giochi and
 Impostazioni, with explicit back paths and isolated Home swipes. Home has no
-touch Menu button; the S3 GPIO adapter remains pending.
-Messaggi retains its working history; the other
-two entries clearly show their pending status. Navigation is tested at three
+touch Menu button. S3 Key3/GPIO18 opens Settings or Menu via the platform adapter.
+Messaggi retains its working desktop history; Giochi contains Sudoku 6x6 and
+Impostazioni exposes available backend data and controls. Navigation is tested at three
 prototype diameters; see [simulator navigation and tests](simulator/README.md).
 
 ## Cryptographic foundation
@@ -166,7 +184,7 @@ them as a messaging fallback. Noise-C pairing/live-IK experiments remain separat
 A separate [graphics-only S3 demo](experiments/esp32s3-graphics/README.md) now
 cross-builds for the user-confirmed Waveshare ESP32-S3-Touch-AMOLED-2.16
 (CO5300 480 × 480, CST9220 touch, 16 MiB flash/8 MiB PSRAM). It reuses Home,
-72 sprites and swipe rotation without networking or messaging. After the user's
+120 sprites across Taxi, Cuoco, Promemoria, Parrucchiere and Tabacchino, with swipe rotation without networking or messaging. After the user's
 first hardware runs were too slow, the opaque-v3 demo reached user-reported
 527–543 ms turns with all 24 frame steps and acceptable visuals. The new
 `build/s3-graphics-large` profile enlarges Falafel about 30%, labels from 16 to
@@ -228,3 +246,5 @@ memory estimates and the GUI smoke test are in
 protocol, relay implementation and cryptography are unchanged. The converter reads
 the shared PNG canvas dimensions; 466 × 466 is the current simulator size, not
 the selected 480 × 480 S3 demo display resolution.
+
+Current Blender sources, memory figures, verification and file inventory: [sprite integration](docs/sprites.md).

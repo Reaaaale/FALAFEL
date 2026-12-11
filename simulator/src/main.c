@@ -8,11 +8,13 @@
 #include "SDL2/SDL.h"
 #include "messaging_controller.h"
 #include "falafel_gui.h"
+#include "falafel_gui_internal.h"
 #include "lvgl.h"
 #include "src/drivers/sdl/lv_sdl_mouse.h"
 #include "src/drivers/sdl/lv_sdl_window.h"
 #include "trackpad_navigation.h"
 #include "menu_button.h"
+#include "ui_platform.h"
 #include "ui_smoke.h"
 #include "simulator_lifecycle.h"
 
@@ -62,6 +64,7 @@ static bool dispatch(simulator_t *s)
         case MESSAGING_READY: s->ready = true; puts("[E2EE] READY"); break;
         case MESSAGING_CONNECTION:
             falafel_gui_set_wifi_connected(event.connected);
+            simulator_ui_connection(event.connected);
             printf("[E2EE] CONNECTION %u\n", event.connected);
             break;
         case MESSAGING_STORED:
@@ -82,6 +85,7 @@ static bool dispatch(simulator_t *s)
             falafel_gui_message_update(event.id,event.sent,event.text,event.delivery,event.read);
             break;
         case MESSAGING_ERROR:
+            simulator_ui_error(event.error);
             fprintf(stderr, "[E2EE] ERROR code=%u fatal=%u request=%llu\n",
                 event.error, event.fatal, (unsigned long long)event.request);
             falafel_gui_show_notification(event.error == MESSAGING_FULL ? "Archivio o mailbox pieni" :
@@ -118,6 +122,7 @@ static bool parse_u32(const char *text, uint32_t minimum, uint32_t maximum, uint
 }
 int main(int argc, char **argv)
 {
+    bool ui_only = flag(argc, argv, "--ui-only");
     bool navigation_test = flag(argc, argv, "--ui-navigation-test");
     bool smoke = flag(argc, argv, "--ui-smoke-test") || navigation_test;
     /* The original rotation smoke has reference coordinates for 466px;
@@ -144,7 +149,7 @@ int main(int argc, char **argv)
          !parse_u32(argument(argc, argv, "--test-duration-ms", NULL), 1, 60000, &duration)) ||
         !parse_u32(argument(argc,argv,"--test-send-count","1"),1,1000,&test_count) ||
         (flag(argc, argv, "--ui-smoke-test") && display_size != 466) ||
-        (!smoke && (!identity || !mailbox)) || (smoke && integration) ||
+        (!smoke && !ui_only && (!identity || !mailbox)) || ((smoke || ui_only) && integration) ||
         flag(argc, argv, "--data") || (tls_requested && !tls_complete)) {
         fprintf(stderr, "Usage: %s --device ID --peer ID --identity FILE --mailbox FILE "
             "[--display-size 320..800] [--host HOST] [--port PORT] [--history DIR] [--init-history] [--tls-ca FILE --tls-cert FILE --tls-key FILE --tls-server-name NAME]\n--data legacy state is no longer supported.\n", argv[0]);
@@ -154,7 +159,7 @@ int main(int argc, char **argv)
     signal(SIGINT, signal_stop); signal(SIGTERM, signal_stop);
     atomic_init(&close_requested, false);
     simulator_t s = {0};
-    if (!smoke) {
+    if (!smoke && !ui_only) {
         messaging_config config = {.own = own, .peer = peer, .port = (uint16_t)port,
             .host = argument(argc, argv, "--host", "127.0.0.1"),
             .identity_path = identity, .mailbox_path = mailbox,
@@ -163,15 +168,17 @@ int main(int argc, char **argv)
         s.controller = messaging_start(&config);
         if (!s.controller) return EXIT_FAILURE;
     }
+    char ui_path[80]; snprintf(ui_path, sizeof(ui_path), ".local/ui-%u.state", own);
+    simulator_ui_platform_init(own, argument(argc, argv, "--ui-state", smoke ? NULL : ui_path));
     lv_init();
     lv_display_t *display = lv_sdl_window_create((int32_t)display_size, (int32_t)display_size);
     if (!display) {
         messaging_request_stop(s.controller);
         /* No rendering loop exists on initialization failure. */
         while (!messaging_finished(s.controller)) SDL_Delay(1);
-        messaging_destroy(s.controller); return EXIT_FAILURE;
+        messaging_destroy(s.controller); simulator_ui_platform_shutdown(); return EXIT_FAILURE;
     }
-    char title[80]; snprintf(title, sizeof(title), "Falafel E2EE %u -> %u | F2: Menu", own, peer);
+    char title[80]; snprintf(title, sizeof(title), "Falafel E2EE %u -> %u | S: Impostazioni | F2: Menu", own, peer);
     lv_sdl_window_set_title(display, title); lv_sdl_window_set_resizeable(display, false);
     lv_sdl_mouse_create(); SDL_Window *window = lv_sdl_window_get_window(display);
     SDL_version sdl_version;
@@ -206,6 +213,7 @@ int main(int argc, char **argv)
             SDL_PushEvent(&close); duration = 0;
         }
         if (interrupted || atomic_load(&close_requested)) stopping = true;
+        if (stopping) falafel_gui_set_suspended(true);
         if (!stopping && integration && s.ready) {
             if (!rotation_started) { falafel_gui_next_personality(); rotation_started = now; }
             else if (presets_sent<test_count && now - rotation_started >= 150) {
@@ -236,6 +244,8 @@ int main(int argc, char **argv)
     messaging_destroy(s.controller);
     menu_button_deinit();
     trackpad_navigation_deinit(); SDL_SetEventFilter(NULL, NULL);
+    falafel_sudoku_view_leave();
+    simulator_ui_platform_shutdown();
     simulator_lvgl_shutdown();
     printf("[SDL] SHUTDOWN video=%u allocations=%d\n",
         (unsigned)SDL_WasInit(SDL_INIT_VIDEO), SDL_GetNumAllocations());

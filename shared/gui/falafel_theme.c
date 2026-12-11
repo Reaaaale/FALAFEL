@@ -30,3 +30,12 @@ lv_obj_t *falafel_theme_create_label(lv_obj_t *parent, const char *text,
     lv_obj_set_style_text_color(label, lv_color_hex(color), 0);
     return label;
 }
+
+/* Primary actions have a dark label on toasted orange for legibility. */
+void falafel_theme_style_primary(lv_obj_t *button)
+{
+    lv_obj_set_style_bg_color(button, lv_color_hex(FALAFEL_COLOR_ACCENT), 0);
+    uint32_t count = lv_obj_get_child_count(button);
+    for (uint32_t i = 0; i < count; ++i)
+        lv_obj_set_style_text_color(lv_obj_get_child(button, (int32_t)i), lv_color_hex(FALAFEL_COLOR_INK), 0);
+}

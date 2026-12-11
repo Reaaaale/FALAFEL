@@ -1,5 +1,23 @@
 # Desktop simulator
 
+2026-12-11 UI refinement: consistent titles/Back and primary actions, real unread
+badge, readable Settings rows, larger desktop message bubbles, Sudoku peer/value
+highlighting, resume card, protected New-game flow and clearer victory metrics.
+The 336px grid, sprites/swipes and backend protocols remain. Full macOS 13/13
+and S3 host 6/6 pass normal and ASan/UBSan; root regressions 20/20 pass; native
+Cocoa/Metal flow and S3 build pass. Physical S3 acceptance is pending.
+See [current UI, resource results and remaining acceptance](../docs/gui-release-readiness.md).
+
+Current Sudoku milestone (2026-12-10): shared offline hard 6x6 Sudoku is
+implemented with 2x3 blocks, popup-only input, unlimited errors, exact 36-cell
+victory, monotonic pause/resume timing, records and versioned file/NVS restore.
+Home, five personalities and swipe/rotation are unchanged. macOS tests 13/13
+normal and ASan/UBSan; S3 host tests 6/6 normal and ASan/UBSan; root 20/20;
+S3 build and native Cocoa/Metal flow pass. Hardware validation remains open.
+See [rules, migration, test matrix and commands](../docs/sudoku.md).
+
+
+
 The simulator uses pinned LVGL 9.4.0 and SDL2 on macOS, in a **466 × 466**
 window by default (`--display-size 320..800` selects a prototype diameter). The screen uses dark sage `#34483E` with a circular, radius-clipped content container;
 children cannot draw into the square window's outer corners. SDL still creates
@@ -153,14 +171,14 @@ message is inserted and no session-only sent-history limitation remains.
 
 ## Character and interaction
 
-The 72 Blender PNGs live under
-`simulator/assets/falafel_sprites/falafel_sprites/{taxi,cuoco,promemoria}/`,
-with `frame_00.png` through `frame_23.png` in each directory. The nested directory
-is the actual imported asset location. CMake embeds the originals as compressed
-RAW_ALPHA LVGL descriptors, indexed by personality and angle. LVGL's built-in
-LodePNG decoder needs no runtime file paths or additional image library. All 72
-files are build dependencies. The older `falafel.png`, `falafel_rotation/` and
-`shared/assets` illustrations remain in the repository but are not linked here.
+The 120 Blender PNGs live under
+`shared/assets/sprites/{taxi,cuoco,promemoria,parrucchiere,tabacchino}/`,
+with `frame_00.png` through `frame_23.png` in each directory. This is the single
+source set for desktop and S3. CMake embeds PNGs as compressed RAW_ALPHA LVGL
+descriptors, indexed by personality and angle. LVGL's built-in LodePNG decoder
+needs no runtime file paths or additional image library. All 120 files are build
+dependencies. Obsolete static illustrations, the old rotation sequence and their
+unused generator/descriptors have been removed. See [asset audit](../docs/sprites.md).
 
 All supplied canvases are currently 466 × 466 RGBA8. The converter reads their
 actual dimensions and requires a common canvas across outfits, without fixing
@@ -171,15 +189,17 @@ At the default 466px diameter the source canvases share one uniform scale into a
 transparent margins and no per-outfit resizing or cropping. The common stage
 is centered 32px below the screen center (28px below the earlier layout), leaving
 the chef hat below the envelope and the Taxi car above the personality label.
-Alpha bounds were checked for all 72 frames: none touches a canvas edge;
+Alpha bounds were checked for all 120 frames: none touches a canvas edge;
 Taxi's union is x=79..386, y=81..362. Visual contact sheets confirm consistent
-body size. The 44 × 40 envelope, 18px icon, 16px label and three 5px dots remain.
+body size. The 44 × 40 envelope and 18px icon remain. The personality label is now 22px
+on 466/480 and 18px on 320, with its bottom inset adjusted for the larger text.
+The envelope carries the actual unread badge; navigation dots have been removed.
 Text is cream `#F3E9D8`, accents toasted orange `#D88A35`, and message surfaces
 muted sage `#40564A`; backgrounds remain flat without gradients.
 
 Drag at least 50 pixels horizontally with the left mouse button, or scroll
 horizontally with two fingers on a macOS trackpad, to change personality. Vertical
-gestures are ignored. Order is Taxi → Cuoco → Promemoria, bounded at the ends.
+gestures are ignored. Order is Taxi → Cuoco → Promemoria → Parrucchiere → Tabacchino, bounded at the ends.
 Each accepted swipe reuses the existing 24-frame rotation as a circular sequence:
 left selects the next personality with a frame step of -1; right selects the
 previous personality with a frame step of +1, modulo 24. The existing
@@ -208,40 +228,39 @@ Playback still completes while messages are open. Trackpad input is observed
 with `SDL_AddEventWatch`; LVGL still owns the SDL event loop. The watch reads
 an atomic busy/visibility snapshot published by the GUI thread, not LVGL objects.
 
-Press **F2** with the simulator window focused (Fn+F2 if your keyboard uses
-media keys) to simulate the ESP32-S3 physical menu button and open three entries: **Messaggi**, **Giochi** and
-**Impostazioni**. All pages use the existing sage/cream/orange palette and
-Montserrat fonts. The menu has a central column of three buttons and a “Home”
-back button; entry pages have a “Menu” back button. Click Messaggi or the existing
-envelope to open the real mailbox view: “Indietro” returns to the route used to
-enter (Menu or Home). Giochi and Impostazioni explicitly say that their contents
-are not yet available; there are no simulated games, settings or working-looking
-switches. Opening the menu alone does not mark messages read; entering Messaggi
-retains the existing local-read callback and unread behavior. Reopening the same
-active route is idempotent. There is no touch Menu button on Home. F2 opens
-Menu from any page, including during rotation; holding it does not repeat or
-toggle the menu. Internal entries and back controls remain touch-operated.
-The window title includes the F2 shortcut.
+Press **S** for Settings or **F2** for Menu with the simulator focused. Key
+repeat, held duplicates, foreign windows and focus loss are handled by the SDL
+adapter; input is latched atomically and dispatched on the GUI thread. Home has
+no touch Menu/Settings button or navigation dots. S3 Key3 uses GPIO18: short
+release opens Settings and a >=700ms release opens Menu, with 30ms debounce.
+The S3 adapter is compiled, not physically verified in this milestone.
 
-`src/menu_button.c` observes SDL key edges for this window, rejects repeat/held
-events and clears held/pending state on focus loss. It latches atomics in the
-SDL watch and dispatches `falafel_gui_menu_button_pressed()` on the LVGL thread;
-it does not create another SDL event loop. The shared hook expects one debounced
-physical press on the GUI task. S3 GPIO selection, pull-up/polarity, debounce
-and task/ISR delivery are pending the final board and firmware GUI integration;
-no hardware button driver or physical validation is claimed.
+Menu contains Messaggi, Giochi and Impostazioni. Messaggi retains the existing
+mailbox, unread and local-read behavior. Games contains hard 6x6 Sudoku with popup-only number input;
+Settings has Wi-Fi, relay, display, device and diagnostics sections. Missing
+backend fields are labeled unavailable; network setup is explicitly disabled.
+Back leaves a Settings detail for the section list, then returns to the page
+that opened Settings. Sudoku returns to Games. Shared `falafel_router.c` owns
+bounded routing; `falafel_navigation.c` supplies the common LVGL page primitives.
+Views are built once. The desktop coordinator still owns messaging and the
+unexposed composer; the S3 coordinator links the shared UI without that cache.
 
-`shared/gui/falafel_navigation.c` supplies reusable page, button, back-navigation
-and entry-page primitives. `falafel_gui.c` owns the typed page router and one
-message-origin value; pages are built once and shown/hidden without an unbounded
-history stack. The legacy composer remains unexposed; its back action returns to
-Messages. Shared navigation uses C11/LVGL only, with no SDL/worker/storage calls.
-The circular root takes the smaller display dimension; new page geometry uses
-parent-relative percentages. Home retains reference framing at 466px and scales
-the common stage/offsets for other prototypes, anchoring the fixed-size envelope
-above the chef hat. Fonts and source assets are unchanged. Touch target sizing,
-font legibility, RAM/PSRAM and rendering on the final physical display still need
-hardware-specific validation; `--display-size` is not a hardware selection.
+For GUI-only use without provisioning messaging identities:
+
+```sh
+./build/simulator/falafel_simulator --device 41 --peer 42 --ui-only --display-size 480
+```
+
+Sudoku uses a verified hard catalog, a persisted nonrepeating selection sequence
+and a 512-byte `FUI2` record for board, statistics, time and brightness. Selecting
+an editable cell opens the only input keypad; errors are unlimited. Leaving
+Sudoku or backgrounding the application pauses time; a stored running game
+restores paused. Records/victories are applied once. A date change never replaces
+the current game. Existing 64-byte `FUI1` files migrate with brightness and the
+original record preserved; 4x4 values are not interpreted as 6x6 progress.
+The default path remains `.local/ui-<device>.state`; `--ui-state FILE` selects
+another path. All I/O stays on the separate storage worker, with a final clean-exit
+flush after rendering ends. See [the Sudoku guide](../docs/sudoku.md).
 
 Personality input is accepted only while Home is active. Menu and entry views
 do not register the Home gesture handlers; pointer releases on the envelope
@@ -259,16 +278,16 @@ and status-bar chrome remain unexposed in this layout.
 
 ## Asset memory and ESP32-S3 limits
 
-CMake runs `tools/embed_simulator_asset.py` on the nested sprite directory. It
-validates 3 × 24 RGBA8 PNGs with identical nonempty dimensions and emits compressed
+CMake runs `tools/embed_simulator_asset.py` on the shared sprite directory. It
+validates 5 × 24 RGBA8 PNGs with identical nonempty dimensions and emits compressed
 `const` descriptors in `build/simulator/falafel_rotation.c`. The generated C file
 is a build artifact; source PNGs are unchanged. Runtime file reads are unnecessary.
 
-The 72 compressed frames total **8,125,811 bytes (7.75 MiB)** in read-only data;
+The 120 compressed frames total **13,209,968 bytes (12.60 MiB)** in read-only data;
 the old static PNG/rotation sequence is no longer linked. `LV_CACHE_DEF_SIZE=0`
 explicitly disables decoded-image caching. The single software draw unit decodes
 only the image currently being drawn and frees it afterwards. One current RGBA
-frame is **868,624 bytes (848 KiB)**; the complete 72-frame decoded set (59.64 MiB)
+frame is **868,624 bytes (848 KiB)**; the complete 120-frame decoded set (99.41 MiB)
 is never allocated. PNG inflate scratch, clipping layers and display buffers
 are additional costs.
 
@@ -293,7 +312,7 @@ decoding and circular clipping. The desktop 8 MiB heap is not an embedded RAM
 budget. Lower-resolution assets, another image format or worker-assisted
 single-frame decoding may be necessary to retain the 280 ms playback target on the
 board. A separate [graphics-only Waveshare S3 demo](../experiments/esp32s3-graphics/README.md)
-now cross-builds with the same Home/theme and all 72 source frames. After the
+now cross-builds with the same Home/theme and all 120 source frames. After the
 user reported ~20-second PNG turns and several-second alpha/LZ4 turns, the small
 opaque-v3 reached user-reported 527–543 ms turns. The new device-only large-v4
 profile uses a 428px logical stage (~30% larger), 24px labels, larger envelope/dots

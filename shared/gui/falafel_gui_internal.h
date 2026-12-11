@@ -8,6 +8,8 @@
 
 /* Flat sage/cream/toasted-orange simulator palette. Legacy names keep the
  * existing GUI widgets on the same theme without changing their behavior. */
+#define FALAFEL_COLOR_INK        0x17271D
+#define FALAFEL_COLOR_PEER       0x506557
 #define FALAFEL_COLOR_SAGE       0x34483E
 #define FALAFEL_COLOR_ACCENT     0xD88A35
 #define FALAFEL_COLOR_SURFACE    0x40564A
@@ -24,9 +26,6 @@
 #define FALAFEL_ROTATION_DURATION_MS 280
 #define FALAFEL_ROTATION_BACK_FRAME 12
 extern const lv_image_dsc_t falafel_asset_rotation[FALAFEL_PERSONALITY_COUNT][FALAFEL_ROTATION_FRAME_COUNT];
-extern const lv_image_dsc_t falafel_asset_taxi;
-extern const lv_image_dsc_t falafel_asset_cook;
-extern const lv_image_dsc_t falafel_asset_reminder;
 
 typedef struct {
     lv_obj_t *screen;
@@ -38,8 +37,10 @@ typedef struct {
     lv_obj_t *menu;
     lv_obj_t *games;
     lv_obj_t *settings;
+    lv_obj_t *sudoku;
     falafel_gui_page_t page;
-    falafel_gui_page_t messages_parent;
+    falafel_gui_page_t messages_parent, settings_parent;
+    void (*prepare_composer)(void);
     lv_obj_t *notification;
     lv_obj_t *notification_label;
     lv_timer_t *notification_timer;
@@ -56,6 +57,7 @@ typedef struct {
 extern falafel_gui_state_t falafel_gui;
 
 void falafel_theme_apply_screen(lv_obj_t *screen);
+void falafel_theme_style_primary(lv_obj_t *button);
 void falafel_theme_style_button(lv_obj_t *button, uint32_t color);
 lv_obj_t *falafel_theme_create_label(lv_obj_t *parent, const char *text,
                                      const lv_font_t *font, uint32_t color);
@@ -78,3 +80,14 @@ lv_obj_t *falafel_page_button(lv_obj_t *parent, const char *text,
 void falafel_page_back(lv_obj_t *parent, const char *text);
 lv_obj_t *falafel_menu_create(lv_obj_t *parent);
 lv_obj_t *falafel_entry_create(lv_obj_t *parent, const char *title, const char *body);
+
+lv_obj_t *falafel_settings_create(lv_obj_t *parent);
+void falafel_settings_open(void);
+bool falafel_settings_back(void);
+
+void falafel_games_refresh(void);
+lv_obj_t *falafel_games_create(lv_obj_t *parent);
+lv_obj_t *falafel_sudoku_view_create(lv_obj_t *parent);
+void falafel_sudoku_view_open(void);
+
+void falafel_sudoku_view_leave(void);

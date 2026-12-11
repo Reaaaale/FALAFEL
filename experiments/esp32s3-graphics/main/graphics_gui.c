@@ -1,3 +1,4 @@
+#include "falafel_preferences.h"
 #include "falafel_gui_internal.h"
 #include "graphics_gui.h"
 #include "graphics_layout.h"
@@ -11,7 +12,7 @@
 #error "Large S3 layout needs Montserrat 22/24; use the documented fresh s3-graphics-large config"
 #endif
 
-/* Link only Home/theme: no message cache, keyboard, controller or transport. */
+/* Shared UI coordinator without a message cache, controller or transport. */
 falafel_gui_state_t falafel_gui = { .personality = FALAFEL_PERSONALITY_TAXI };
 static falafel_graphics_turn_stats_t stats;
 static void (*turn_observer)(const falafel_graphics_turn_stats_t *);
@@ -63,7 +64,7 @@ static void attach_observer(lv_obj_t *object)
 
 static void enlarge_controls(lv_obj_t *home)
 {
-    unsigned markers = 0, buttons = 0, titles = 0;
+    unsigned buttons = 0, titles = 0;
     for (uint32_t i = 0; i < lv_obj_get_child_count(home); ++i) {
         lv_obj_t *child = lv_obj_get_child(home, (int32_t)i);
         if (lv_obj_check_type(child, &lv_button_class)) {
@@ -79,15 +80,10 @@ static void enlarge_controls(lv_obj_t *home)
             lv_obj_set_style_text_font(child, &lv_font_montserrat_24, 0);
             lv_obj_align(child, LV_ALIGN_TOP_MID, 0, FALAFEL_GRAPHICS_LABEL_TOP);
         }
-        else if (lv_obj_get_child_count(child) == 0) {
-            lv_obj_set_size(child, FALAFEL_GRAPHICS_DOT_SIZE, FALAFEL_GRAPHICS_DOT_SIZE);
-            lv_obj_align(child, LV_ALIGN_TOP_MID,
-                ((int32_t)markers - 1) * FALAFEL_GRAPHICS_DOT_SPACING, FALAFEL_GRAPHICS_DOT_TOP);
-            ++markers;
-        }
+
     }
     /* This adapter intentionally targets the existing shared Home structure. */
-    assert(buttons == 1 && titles == 1 && markers == FALAFEL_PERSONALITY_COUNT);
+    assert(buttons == 1 && titles == 1);
 }
 
 static void display_event(lv_event_t *event)
@@ -109,18 +105,9 @@ static void display_event(lv_event_t *event)
     }
 }
 
-bool falafel_gui_is_home_active(void)
-{
-    return falafel_gui.home != NULL;
-}
-
-void falafel_gui_open_messages(void)
-{
-    /* Preserve Home artwork; the envelope is inert in the graphics demo. */
-}
-
 void falafel_graphics_create(void)
 {
+    falafel_preferences_init();
     /* Budget one larger native frame across all partial draws; no outfit cache. */
     lv_image_cache_resize(FALAFEL_GRAPHICS_IMAGE_CACHE_BYTES, true);
     lv_obj_t *screen = lv_screen_active();
@@ -139,5 +126,13 @@ void falafel_graphics_create(void)
     falafel_gui.home = falafel_home_create(content);
     enlarge_controls(falafel_gui.home);
     attach_observer(falafel_gui.home);
+    falafel_gui.menu = falafel_menu_create(content);
+    falafel_gui.settings = falafel_settings_create(content);
+    falafel_gui.games = falafel_games_create(content);
+    falafel_gui.sudoku = falafel_sudoku_view_create(content);
+    falafel_gui.messages = falafel_entry_create(content, "Messaggi", "Messaggi non disponibili in questo firmware.");
+    falafel_gui.messages_parent = FALAFEL_PAGE_HOME;
+    falafel_gui.page = FALAFEL_PAGE_COUNT;
+    falafel_gui_navigate(FALAFEL_PAGE_HOME);
     lv_display_add_event_cb(lv_display_get_default(), display_event, LV_EVENT_ALL, NULL);
 }

@@ -4,6 +4,7 @@
 #include "src/misc/cache/instance/lv_image_cache.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #ifndef FALAFEL_GUI_HEARTBEAT_LIMIT_MS
 #define FALAFEL_GUI_HEARTBEAT_LIMIT_MS 200
@@ -21,6 +22,19 @@ static void pointer(SDL_Window *w, Uint32 type, int x, int y)
         e.button.x=x; e.button.y=y;
     }
     SDL_PushEvent(&e);
+}
+static bool click_messages_back(SDL_Window *window, Uint32 type)
+{
+    lv_obj_update_layout(falafel_gui.messages);
+    for(uint32_t i=0;i<lv_obj_get_child_count(falafel_gui.messages);++i) {
+        lv_obj_t *button=lv_obj_get_child(falafel_gui.messages,(int32_t)i);
+        if(!lv_obj_check_type(button,&lv_button_class))continue;
+        lv_obj_t *label=lv_obj_get_child(button,0);
+        if(strcmp(lv_label_get_text(label),LV_SYMBOL_LEFT " Indietro"))continue;
+        lv_area_t box;lv_obj_get_coords(button,&box);
+        pointer(window,type,(box.x1+box.x2)/2,(box.y1+box.y2)/2);return true;
+    }
+    return false;
 }
 static void wheel(SDL_Window *w, float x)
 {
@@ -148,7 +162,7 @@ int ui_smoke_step(lv_display_t *d, SDL_Window *w)
                                  2500,2700,2750,3800,4600,5500,
                                  5600,5700,5800,5850,6800,6900,7000,7100,
                                  7200,7300,8300,8500,8560,8680,8750,9800,
-                                 10800,11000,11200,12200,12400,13400,13600,14600,14800,15800};
+                                 10800,11000,11200,12200,12400,13400,13600,14600,14800,15800,16800,17800,18800,19800,20800,21800};
     const uint32_t all_frames = (1u << FALAFEL_ROTATION_FRAME_COUNT) - 1;
     if(!start) start=SDL_GetTicks();
     if(phase>=sizeof(times)/sizeof(times[0])) return 1;
@@ -158,7 +172,7 @@ int ui_smoke_step(lv_display_t *d, SDL_Window *w)
     /* Instrumented decoders are slower. Wait for completion without assuming
      * desktop release timing, while retaining a bounded failure deadline. */
     if (phase==5 || phase==9 || phase==13 || phase==20 || phase==26 ||
-        phase==30 || phase==32 || phase==35 || phase==37 || phase==39 || phase==41) {
+        phase==30 || phase==32 || phase==35 || phase==37 || phase==39 || phase>=41) {
         if (falafel_gui.personality_animating) {
             if (phase==30) wheel(w,0.2f); /* A busy gesture's tail spans completion. */
             if (!wait_started) wait_started=SDL_GetTicks();
@@ -209,8 +223,8 @@ int ui_smoke_step(lv_display_t *d, SDL_Window *w)
     case 9:
         if(falafel_gui.personality_animating || changes!=2 ||
            falafel_gui.personality!=FALAFEL_PERSONALITY_REMINDER) goto failure;
-        pointer(w,SDL_MOUSEBUTTONDOWN,233,354); break;
-    case 10: pointer(w,SDL_MOUSEBUTTONUP,233,354); break;
+        if(!click_messages_back(w,SDL_MOUSEBUTTONDOWN))goto failure; break;
+    case 10: if(!click_messages_back(w,SDL_MOUSEBUTTONUP))goto failure; break;
     case 11:
         if(!falafel_gui_is_home_active()) goto failure;
         drawn_frames=0; last_drawn_frame=-1; rotation_direction=1;
@@ -239,7 +253,7 @@ int ui_smoke_step(lv_display_t *d, SDL_Window *w)
            lv_image_get_src(character())!=&falafel_asset_rotation[falafel_gui.personality][falafel_gui.rotation_frame]) goto failure;
         falafel_gui_set_personality_remote(FALAFEL_PERSONALITY_TAXI);
         if(falafel_gui_previous_personality()) goto failure;
-        falafel_gui_set_personality_remote(FALAFEL_PERSONALITY_REMINDER);
+        falafel_gui_set_personality_remote(FALAFEL_PERSONALITY_TOBACCONIST);
         if(falafel_gui_next_personality()) goto failure;
         falafel_gui_set_personality_remote(FALAFEL_PERSONALITY_COOK);
         break;
@@ -366,6 +380,29 @@ int ui_smoke_step(lv_display_t *d, SDL_Window *w)
             falafel_gui.rotation_frame!=interrupted_pose ||
             lv_image_get_src(character())!=&falafel_asset_rotation[FALAFEL_PERSONALITY_COOK][interrupted_pose]) goto failure;
         if (capture(d,"home_cook")) goto failure;
+        observe_rotation(-1);
+        timed_start_ms=SDL_GetTicks();
+        if (!falafel_gui_next_personality()) goto failure;
+        break;
+    }
+    case 42: case 43: case 44: case 45: case 46: case 47: {
+        static const falafel_personality_t destinations[] = {
+            FALAFEL_PERSONALITY_REMINDER, FALAFEL_PERSONALITY_HAIRDRESSER,
+            FALAFEL_PERSONALITY_TOBACCONIST, FALAFEL_PERSONALITY_HAIRDRESSER,
+            FALAFEL_PERSONALITY_REMINDER, FALAFEL_PERSONALITY_COOK};
+        if (changes != phase - 30 || invalid_frame_order || invalid_duration ||
+            drawn_frames != all_frames || falafel_gui.personality != destinations[phase - 42] ||
+            falafel_gui.rotation_frame != interrupted_pose) goto failure;
+        if (phase == 43 && capture(d, "home_hairdresser")) goto failure;
+        if (phase == 44 && capture(d, "home_tobacconist")) goto failure;
+        if (phase < 47) {
+            bool forward = phase < 44;
+            if (phase == 44 && falafel_gui_next_personality()) goto failure;
+            observe_rotation(forward ? -1 : 1);
+            timed_start_ms=SDL_GetTicks();
+            if (!(forward ? falafel_gui_next_personality() : falafel_gui_previous_personality())) goto failure;
+            break;
+        }
         lv_timer_delete(heartbeat_timer);
         falafel_gui_set_callbacks(&original_callbacks);
         puts("[UI] PASS: opposite cyclic frame order, left/right pose continuity, "

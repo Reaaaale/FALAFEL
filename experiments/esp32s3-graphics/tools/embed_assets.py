@@ -52,7 +52,7 @@ def main():
         raise ValueError('Expected a literal FALAFEL_COLOR_SAGE in shared GUI theme')
     color = int(match[1], 16)
     background = ((color >> 16) & 255, (color >> 8) & 255, color & 255)
-    personalities = ('taxi', 'cuoco', 'promemoria')
+    personalities = ('taxi', 'cuoco', 'promemoria', 'parrucchiere', 'tabacchino')
     # Keep one shared crop/placement for every pose/outfit. Only empty alpha
     # margins are removed; the logical canvas and body proportions stay.
     bounds = None
@@ -119,12 +119,12 @@ def main():
     lines.append('};')
     # Host tests verify all output bytes through the real LVGL C decoder.
     # Unreferenced verification data is discarded by the device linker.
-    lines.append('const uint32_t falafel_asset_hashes[3][24] = {')
+    lines.append('const uint32_t falafel_asset_hashes[FALAFEL_PERSONALITY_COUNT][FALAFEL_ROTATION_FRAME_COUNT] = {')
     for outfit_hashes in hashes:
         lines.append('{' + ','.join(f'0x{value:08x}u' for value in outfit_hashes) + '},')
     lines.append('};')
     args.target.write_text('\n'.join(lines) + '\n')
-    print(f'Embedded 72 opaque RGB565/LZ4 sprites ({width}x{height} at {bounds[:2]} '
+    print(f'Embedded 120 opaque RGB565/LZ4 sprites ({width}x{height} at {bounds[:2]} '
           f'in {edge}px stage, background #{color:06x}): '
           f'{total} flash bytes, {width * height * 2} decoded bytes/frame')
 

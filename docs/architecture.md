@@ -1,8 +1,53 @@
-# Falafel project status
+# Falafel architecture
 
-Last updated: 2026-12-09
+2026-12-11 UI refinement: consistent titles/Back and primary actions, real unread
+badge, readable Settings rows, larger desktop message bubbles, Sudoku peer/value
+highlighting, resume card, protected New-game flow and clearer victory metrics.
+The 336px grid, sprites/swipes and backend protocols remain. Full macOS 13/13
+and S3 host 6/6 pass normal and ASan/UBSan; root regressions 20/20 pass; native
+Cocoa/Metal flow and S3 build pass. Physical S3 acceptance is pending.
+See [current UI, resource results and remaining acceptance](gui-release-readiness.md).
+
+Current Sudoku milestone (2026-12-10): shared offline hard 6x6 Sudoku is
+implemented with 2x3 blocks, popup-only input, unlimited errors, exact 36-cell
+victory, monotonic pause/resume timing, records and versioned file/NVS restore.
+Home, five personalities and swipe/rotation are unchanged. macOS tests 13/13
+normal and ASan/UBSan; S3 host tests 6/6 normal and ASan/UBSan; root 20/20;
+S3 build and native Cocoa/Metal flow pass. Hardware validation remains open.
+See [rules, migration, test matrix and commands](sudoku.md).
+
+
+
+2026-12-10 — The shared GUI now has five personalities (Taxi, Cuoco, Promemoria,
+Parrucchiere, Tabacchino) and 120 new RGBA source frames in `shared/assets/sprites/`.
+Desktop embeds PNGs (13,209,968 bytes); S3 generates 296×313 RGB565/LZ4 frames
+(2,528,255 flash bytes, 185,296 decoded bytes/frame). One-frame 192 KiB cache,
+96,000-byte internal draw buffers, touchscreen and 24-step rear-switch timing
+remain. Navigation markers have since been removed; S3 label y=422 clears the larger crop.
+The S3 image is 3,225,600 bytes; no physical-device run of these assets is claimed.
+Normal/sanitized simulator suites pass 9/9 each, S3 host suites 3/3 each and root
+regressions 20/20. Older dated three-personality measurements below are historical.
+See [complete audit and current limitations](sprites.md).
+
+
+Last updated: 2026-12-11
 
 ## Current status
+
+Latest: shared LVGL rendering/routing now includes consistent page actions,
+Settings rows, actual Home unread badge and a protected Sudoku New-game flow.
+Peer highlighting, larger popup digits and result typography reuse the existing
+pure game engine and FUI2 persistence; no protocol or backend responsibilities
+moved into rendering. Desktop messaging changes are presentation only. All
+normal/sanitized suites, root regressions, native macOS flow and S3 build pass.
+See [current boundaries, resources and open integration](gui-release-readiness.md).
+Earlier dated milestones below retain their original scope and measurements.
+
+2026-12-10 — Shared Settings, Games/Mini Sudoku and UI preference backends are
+implemented and software verified. macOS 12/12 normal and ASan/UBSan, S3 host
+5/5 normal and ASan/UBSan, root 20/20 and S3 build pass. The current next step is
+physical acceptance and RTC/time integration; earlier dated snapshots below
+retain their original milestone state. See [the complete UI report](gui-phase2.md).
 
 2026-12-09 — Investigated the Linux LeakSanitizer follow-up after the shutdown
 fix. Captured all four allocations (2680+128 direct, 56+56 indirect) and resolved
@@ -263,7 +308,7 @@ its application history now commits before consume, then archives replay
 IDs and exact receipts before reusing active slots.
 
 The first circular simulator UI is implemented: default 466 × 466 SDL2/LVGL 9.4
-window, three Blender outfits embedded at build time, clipped circular dark-sage viewport,
+window, five Blender outfits embedded at build time, clipped circular dark-sage viewport,
 mouse/trackpad personality selection with 24-frame prerendered rotation, and
 real mailbox navigation and preset E2EE sending. The controller changes no
 cryptography, relay implementation, protocol or mailbox format.
@@ -303,7 +348,7 @@ cryptography, relay implementation, protocol or mailbox format.
 - AES-GCM application history persists sent/received text, IDs, sender/recipient,
   direction, delivery and local reads. Idempotent history precedes consume;
   archived IDs/receipts precede slot release. Current limit: 1024 total IDs/device.
-- LVGL/SDL desktop simulator with messages, three personalities and timer-driven
+- LVGL/SDL desktop simulator with messages, five personalities and timer-driven
   24-frame rotation; compressed assets in read-only data, decoded cache disabled.
 - Non-blocking TCP client including asynchronous DNS resolution.
 - Durable Python relay with offline delivery and final-status recovery.
@@ -426,6 +471,18 @@ have been verified locally but have not yet run in GitHub Actions.
 
 ## Current architecture
 
+Sudoku now separates the pure engine, offline-verified puzzle catalog, statistics,
+circle-aware popup geometry and LVGL view. Shared FUI2 snapshots store current
+board/sequence/time/stats/victory marker through the existing file/NVS workers;
+running games restore paused. [Current details](sudoku.md) supersede earlier
+4x4, daily/practice-slot and 64-byte FUI1 descriptions.
+
+Settings, page routing, Games/Sudoku and UI preference state are shared C/LVGL
+components. Desktop SDL/status/date/file-pthread and S3 GPIO/status/brightness/
+NVS backends are separate. UI-only NVS occupies 0x9000..0xEFFF; the S3 app
+partition is unchanged. No messaging or cryptographic data uses this UI record.
+See [the current routing/backend diagram](gui-phase2.md#architecture).
+
 Build declarations now share only host Mbed TLS/LVGL pins and portable
 persistence sources under `cmake/`. Root tests, simulator, C6 IDF components and
 S3 graphics retain their own targets and platform configurations. The profile
@@ -440,11 +497,11 @@ geometry, overlap and memory capabilities; review this private-structure access
 when upgrading LVGL. Image decoding retains the one-frame 192 KiB cache.
 
 The separate S3 graphics path is: vendor CO5300/touch BSP → esp_lvgl_adapter
-LVGL task → Home-only device adapter → shared Home/theme and cropped opaque
+LVGL task → shared router/Settings/Games with a Home device adapter → cropped opaque
 RGB565/LZ4 assets. `graphics_layout.h` controls both native 428px-stage resampling
 and on-device widget geometry. The adapter applies crop offset, larger labels/
 controls and stage placement only on S3; source PNGs and desktop layout remain
-unchanged. A 192 KiB cache retains one 168,768-byte frame across partial draws.
+unchanged. A 192 KiB cache retains one 185,296-byte frame across partial draws.
 There is no software circle mask, alpha blend, PNG inflate or runtime image scale.
 Per-swipe diagnostics retain their existing timing boundary. Partition/config are
 isolated from C6, with no network worker, message storage or cryptographic app
@@ -454,7 +511,7 @@ and large-v4 (778–802 ms), with their distinct geometry/flush counts preserved
 Desktop GUI assets are compressed read-only PNG descriptors indexed by personality and
 angle. A displayed-outfit latch changes at frame 12 independently of committed
 application personality. One frame is decoded per draw, with no decoded cache;
-72 compressed PNGs occupy 7.75 MiB. The C6 messaging firmware has no GUI
+120 compressed PNGs occupy 12.60 MiB. The C6 messaging firmware has no GUI
 integration; the isolated S3 demo uses the native/LZ4 path described above.
 
 Optional TLS wraps the existing framed transport below mailbox/link. The Python
@@ -477,6 +534,13 @@ off-thread. History stores durable send intents before enqueue and idempotent
 receive effects before consume; replay archive persists before active-slot reuse.
 
 ## Known bugs and limitations
+
+- Current shared UI has no physical S3 validation of GPIO18, brightness,
+  restart/power-cut NVS behavior, heap margins or performance. Mac hardware
+  brightness/Wi-Fi details and network setup/manual reconnect are unavailable.
+- S3 RTC/time configuration is not implemented in the UI demo; calendar
+  time is optional for the fully functional offline 6x6 game. The FUI2 record retains the active 6x6 game and personal statistics; calendar
+  time is optional, not required for the game or its monotonic timer.
 
 - Normal GUI smoke hit a 273 ms heartbeat gap during concurrent heavy builds;
   the full isolated rerun passed unchanged. Timing under host contention remains
@@ -532,7 +596,7 @@ receive effects before consume; replay archive persists before active-slot reuse
   filesystem or hardware failure.
 - GUI smoke and two-window E2EE automation cover rotation, messages and shutdown;
   broader interaction/accessibility and physical trackpad tests remain pending. The
-  circular UI uses three outfits, a bidirectional 24-frame
+  circular UI uses five outfits, a bidirectional 24-frame
   cycle with retained pose and an always-visible envelope. The separate
   Waveshare graphics demo selects 480 × 480; physical acceptance
   remains pending. Desktop PNG decode is synchronous per draw;
@@ -579,9 +643,15 @@ receive effects before consume; replay archive persists before active-slot reuse
 
 ## Pending tasks
 
+- Physically verify the shared Settings/Sudoku UI, GPIO18 short/long presses,
+  brightness and restart persistence on S3; record heap and rotation timing.
+- Integrate trusted device-local RTC/time setup, then verify daily rollover on S3.
+  Wi-Fi setup, manual relay reconnect and integrated S3 networking remain planned.
+
 - Review and run the expanded hosted CI after explicit publication; verify
   Ubuntu/macOS timing behavior and prepare a separately validated pinned IDF CI
-  bootstrap if requested. Unified GUI/service extraction are later milestones.
+  bootstrap if requested. Further UI features and messaging-service extraction
+  remain separate future work.
 
 - Measure the SRAM draw-buffer trial physically against large-v4 and the OFF
   PSRAM control; verify startup audit and internal heap under repeated swipes.
@@ -608,22 +678,21 @@ receive effects before consume; replay archive persists before active-slot reuse
 
 ## Next recommended development step
 
-Current refactoring priority: review this bounded milestone and confirm the
-expanded hosted CI after an explicitly authorized push/PR. Do not start unified
-GUI porting, messaging-service extraction or an S3 device firmware automatically.
-The following hardware/security work remains separate.
+Current UI priority: run physical acceptance of the shared Settings/Sudoku
+build and integrate RTC/time setup. The shared UI port is implemented;
+messaging-service extraction and integrated S3 networking remain separate.
+Hosted CI publication and the following security work remain independently scoped.
 
-Separate hardware follow-up: manually try `build/s3-graphics-sram` using the demo guide's
-`app-flash monitor` command. Require `DRAW_BUFFERS verified=internal_dma count=2
-rows=50 bytes_each=48000` and `Home ready: sram-v5`. Check unchanged appearance,
-both swipe directions and all personalities; collect at least six warm 24-step
-turns plus `internal_min`/`internal_largest` heap readings. Compare with the
-supplied large-v4 778–802 ms software timings; use the built OFF PSRAM-control
-variant if needed. No speed gain is established yet. Final panel scanout,
-size/readability approval, cold starts and endurance still need physical checks.
-No automatic flash is authorized.
-Games/settings, full-device networking/storage, mTLS and security acceptance
-remain separate pending work.
+Separate hardware follow-up: use the current full `flash monitor` command in
+[the UI guide](gui-phase2.md#commands-from-repository-root), so the new isolated
+UI NVS partition table is installed together with the application. Check the
+internal-DMA startup audit, five outfits in both directions, Key3 Settings/Menu,
+brightness/restart, Sudoku edit/restart and clock-unavailable practice labeling.
+Collect internal/PSRAM minima/largest blocks and warm rotation diagnostics.
+Older v3/v4 timing traces describe older artwork/builds and are historical.
+No current speed gain, final panel scanout or power-cut durability is established.
+The agent has not flashed the board. Full-device networking/storage, mTLS and
+security acceptance remain separate pending work.
 
 Review [the separate mTLS deployment/hardware/rollback procedure](mtls.md).
 Keep the current Proxmox 8765 service/proxy intact; stage an independent TLS
@@ -643,6 +712,18 @@ Then integrate protected identity/task/network adapters and validate S3,
 stack/PSRAM, real capacity and endurance.
 
 ## Last completed milestone
+
+2026-12-10 — Hard offline Sudoku 6x6, popup-only input, unlimited errors,
+exact win, pause/resume timing, personal records and FUI2 migration implemented.
+macOS 13/13 and S3 host 6/6 normal/ASan/UBSan; root 20/20; S3 build; native Mac
+flow and snapshots pass. Physical device acceptance is next. [Report](sudoku.md).
+
+2026-12-10 — Shared GUI milestone: no Home markers, real Settings, playable
+Mini Sudoku, daily logic and asynchronous desktop/S3 UI persistence. macOS
+12/12 normal and ASan/UBSan; S3 host 5/5 normal and ASan/UBSan; root 20/20;
+S3 build/partition/size checks; native Cocoa/Metal window check all pass.
+Physical hardware and configured S3 daily-clock acceptance remain pending.
+[Per-phase verification and file inventory](gui-phase2.md).
 
 2026-12-09 — Build foundation: official profiles, selective CMake sharing and
 expanded executable host CI checks. Local normal/sanitized suites and C6/S3
@@ -747,8 +828,8 @@ Home has no touch Menu control. The platform adapter calls
 press; it opens Menu idempotently from any page. SDL `menu_button.c` maps F2 to
 that hook via atomic held/pending state, suppresses repeat/duplicate presses,
 filters window IDs and resets on focus loss. Its event watch never touches
-LVGL. The S3 GPIO/debounce/ISR-to-task adapter is planned, pending board
-selection and firmware GUI integration.
+LVGL. The S3 platform polls and debounces Key3/GPIO18, delivering Settings/Menu
+requests under the LVGL lock without an ISR; physical validation is pending.
 Only entering Messages triggers the existing local-read callback, after the
 page is visible. Home swipe input is isolated by visibility and consumption.
 
@@ -758,15 +839,18 @@ flowchart LR
     Menu -->|back| Home
     Home <-->|envelope / back| Messaggi
     Menu <--> Messaggi
-    Menu <--> Giochi["Giochi: entry only"]
-    Menu <--> Impostazioni["Impostazioni: entry only"]
+    Menu <--> Giochi
+    Giochi <--> Sudoku["Sudoku 6x6 / popup"]
+    Menu <--> Impostazioni
+    Home -->|S / Key3 breve| Impostazioni
 ```
 
-The legacy composer is not linked from the menu; no game/settings behavior or
-S3 hardware support is claimed by these entry pages.
+The legacy composer is not linked from the menu. Games/Settings now use the
+shared implementation described in [the GUI milestone](gui-phase2.md); earlier
+dated entry-only descriptions refer to previous milestones.
 Its dark-sage (`#34483E`) screen contains a circular clipped content root shared by home and
 message views. Build-generated descriptors embed
-`simulator/assets/falafel_sprites/falafel_sprites/{taxi,cuoco,promemoria}/frame_00..23.png`.
+`shared/assets/sprites/{taxi,cuoco,promemoria,parrucchiere,tabacchino}/frame_00..23.png`.
 LodePNG decodes the current frame and home scales all canvases uniformly into
 one 320px stage, centered 32px below screen center to clear the chef hat and
 Taxi car. Cream (`#F3E9D8`) text and toasted-orange (`#D88A35`) accents remain.
@@ -786,14 +870,14 @@ pending local choice without a callback and preserves the partial angle while
 restoring the remote outfit (including an unchanged remote personality). Playback continues
 when messages are open; their envelope and back button remain available.
 The decoded-image cache is explicitly disabled, so drawing allocates only the
-current decoded PNG rather than the 72-image set. PNG decoding is synchronous
+current decoded PNG rather than the 120-image set. PNG decoding is synchronous
 per draw; no playback loop or sleep blocks the UI for the animation duration.
 A 5 ms refresh period and `-O2` LVGL compilation support the 280 ms target even
 in normal debug builds. Symbols/assertions and sanitizer instrumentation remain;
 application/transport flags are unchanged. A draw-event guard prevents visible
 frames from being skipped if rendering falls behind; playback then extends.
 Rotation data occupies
-7.75 MiB for all 72 frames in read-only storage; one decoded frame is 848 KiB, plus decoder scratch
+12.60 MiB for all 120 frames in read-only storage; one decoded frame is 848 KiB, plus decoder scratch
 and clipping/display buffers. ESP32-S3 performance and allocation are unverified.
 The rectangular status bar and composer have no entry point in this initial
 layout. `--identity` and `--mailbox` explicitly select existing independent

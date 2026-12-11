@@ -1,14 +1,38 @@
-# ESP32-S3 graphics-only demo
+# ESP32-S3 UI demo (s3_graphics)
+
+2026-12-11 UI refinement: consistent titles/Back and primary actions, real unread
+badge, readable Settings rows, larger desktop message bubbles, Sudoku peer/value
+highlighting, resume card, protected New-game flow and clearer victory metrics.
+The 336px grid, sprites/swipes and backend protocols remain. Full macOS 13/13
+and S3 host 6/6 pass normal and ASan/UBSan; root regressions 20/20 pass; native
+Cocoa/Metal flow and S3 build pass. Physical S3 acceptance is pending.
+See [current UI, resource results and remaining acceptance](../../docs/gui-release-readiness.md).
+
+Current Sudoku milestone (2026-12-10): shared offline hard 6x6 Sudoku is
+implemented with 2x3 blocks, popup-only input, unlimited errors, exact 36-cell
+victory, monotonic pause/resume timing, records and versioned file/NVS restore.
+Home, five personalities and swipe/rotation are unchanged. macOS tests 13/13
+normal and ASan/UBSan; S3 host tests 6/6 normal and ASan/UBSan; root 20/20;
+S3 build and native Cocoa/Metal flow pass. Hardware validation remains open.
+See [rules, migration, test matrix and commands](../../docs/sudoku.md).
+
+
 
 Official build profile: `s3_graphics`; use
 `python3 tools/build_profile.py s3_graphics -DFALAFEL_ASSET_PYTHON="$PWD/build/s3-assets-env/bin/python"`
 after the prerequisites below. It uses a fresh `build/profiles/s3_graphics`
-and its own sdkconfig. The project remains here, with unchanged GUI, assets,
+and its own sdkconfig. The project remains here, with the shared five-personality asset set, unchanged
 partitions and default draw-buffer policy. `s3_device` is explicitly unavailable.
 See [build foundation verification and host CI](../../docs/build-profiles.md).
 The profile does not make current sram-v5 physically verified.
 
-Software verification updated 2026-12-09. The user confirms opaque-v3 now works well on the
+Software verification updated 2026-12-10: five personalities/120 Blender
+PNGs are integrated; current normal and ASan/UBSan host tests pass 6/6, and the S3 SRAM
+build fits flash. The label top is now y=422 to clear Tabacchino; stage size,
+cache, touch and frame timing are unchanged. [Asset replacement audit (before the shared UI milestone)](../../docs/sprites.md).
+Hardware traces below describe the older three-personality assets only.
+
+Previous hardware evidence: The user confirms opaque-v3 now works well on the
 Waveshare ESP32-S3-Touch-AMOLED-2.16: nine supplied traces report **527–543 ms**,
 all with 24 frame steps. The user then requested a larger character and text and
 selected +30–35%. The new **large-v4** profile uses approximately **+30% character
@@ -18,7 +42,8 @@ it on the board: **six large-v4 traces report 778–802 ms, all with 24 steps an
 final DMA/scanout and long-term/visual acceptance remain separate checks.
 PCB revision remains unrecorded.
 
-The current **sram-v5** experiment preserves that large layout and all 24 frame
+The current **sram-v5** experiment preserves the large stage (with the label
+clearance adjustment above) and all 24 frame
 steps, but requests the two 48,000-byte draw buffers in internal SRAM instead of
 PSRAM. Sprite/cache policy stays unchanged. A compiled **psram-control-v5** uses
 the same initialization with external draw buffers for comparison. Both are
@@ -63,26 +88,43 @@ Power-up behavior must still be checked on the actual board, initially on USB.
 
 ## Reused GUI and behavior
 
-`shared/gui/falafel_home.c`, `falafel_theme.c`, `falafel_gui_internal.h` and
-`shared/include/falafel_gui.h` retain their existing behavior (only the Home
-asset-policy comment changed). The S3 adapter alone overrides stage size,
-placement and control typography after shared Home creation. It creates only
-Home on the physical round panel, without software circular masking, and excludes the desktop coordinator,
-message cache, keyboard, menu, SDL adapters, workers and storage. The existing
-envelope remains visible but is inert. No physical menu-button feature is added.
+The S3 coordinator preserves the optimized Home adapter and links the same
+router, Settings, Games, Sudoku and backend interface as macOS. Pages are created
+once; only the selected page is shown. No software circular mask is added.
+Home has no navigation dots. The envelope opens an explicit messaging-unavailable
+entry; no message cache, controller, transport, TLS or radio is linked into this
+UI path. Menu provides Games and Settings using the common LVGL components.
 
-`main/main.c` calls `main/graphics_display.c`, creates Home under the LVGL mutex,
-sets brightness and logs heap statistics every ten seconds. The startup module
-uses BSP `bsp_display_new()`/`bsp_touch_new()` and the adapter's public registration
-APIs: BSP 2.0.1's high-level `bsp_display_start()` hardcodes `use_psram=true`.
-The CO5300 init commands, pinout, 40 MHz QSPI, RGB565 byte swap, touch orientation
-(swap XY/mirror Y), two 50-row buffers and no-TE partial mode are retained. It requires
-8 MiB PSRAM. A per-swipe `ROTATION` diagnostic records release-to-render duration,
-frame steps, render time, flush-wait time and flush count. New periodic
-`internal_min` and `internal_largest` fields expose internal-memory pressure.
-No radio, TLS, E2EE,
-message processing or NVS initialization occurs.
-SDK/BSP transitive libraries are still built; this does not enable their services.
+`main/main.c` starts display/touch, initializes UI-only NVS before page creation,
+creates views under the LVGL lock and polls `graphics_platform.c` every 20ms.
+Key3/GPIO18 is active low with R18 10K pull-up, verified against the
+[Waveshare pin table and schematic](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-2.16).
+A short release opens Settings; >=700ms opens Menu. Debounce is 30ms; a key held
+at boot must first be released. Navigation waits in the platform task for the
+LVGL lock, never in an ISR. BOOT/reset and PMU power keys are not repurposed.
+
+The platform task applies queued brightness commands (10..100%) under the adapter
+lock and performs NVS commits outside the GUI. A 512-byte FUI2 record stores
+brightness, current 6x6 game, statistics and legacy data in namespace `falafel_ui` of
+partition `ui_nvs`, offset 0x9000, size 0x6000. The factory app remains at 0x10000
+with size 0xFF0000. Default brightness is 60%; the saved preference is restored
+at startup. NVS errors are exposed, with no automatic erase or reset.
+
+The system local date is exposed only when its year is 2024..9999. This demo
+does not yet synchronize the onboard RTC or establish time over the network;
+unconfigured S3 boots still have fully functional offline 6x6 games. Date is
+optional selection provenance; active puzzles are never discarded at midnight.
+Monotonic elapsed time, error counts, records and game values persist independently
+of calendar time. See [the Sudoku guide](../../docs/sudoku.md).
+Physical button, brightness, restart/power-cut persistence, touch, heap and timing
+validation are outstanding. Host date/brightness fixtures are explicitly test-only.
+
+Display startup retains the BSP CO5300 commands, 40 MHz QSPI, RGB565 byte swap,
+touch orientation (swap XY/mirror Y), two 50-row draw buffers and no-TE partial
+mode. The 428px sprite stage, one-frame LZ4 cache and all 120 PNG sources remain
+unchanged. Heap diagnostics still run every ten seconds and rotation diagnostics
+record release-to-render time, frame steps, render/flush time and flush count.
+See [current UI architecture and verification](../../docs/gui-phase2.md).
 
 Home is initially Taxi at frame 0. A horizontal drag of at least 50 pixels
 starts a full 24-step turn. Left selects the next personality and decrements the
@@ -100,7 +142,7 @@ adapter and asset converter. Its layout is:
 | Element | large-v4 setting | Previous opaque-v3 |
 | --- | --- | --- |
 | Logical character stage | 428px, centered 24px below screen center | 329px, +32px |
-| Personality label | Montserrat 24, top y=410 | Montserrat 16 |
+| Personality label | Montserrat 24, top y=422 | Montserrat 16 |
 | Envelope | 56×48 at y=32, 22px symbol | 44×40, 18px symbol |
 | Personality dots | 7px, 18px center spacing, y=449 | 5px, 14px spacing |
 
@@ -111,13 +153,13 @@ fit inside the 480px circular area. The simulator layout is unchanged.
 
 ## Assets and memory
 
-`tools/embed_assets.py` in this demo now derives all 72 sprites from the original
-`simulator/assets/falafel_sprites/falafel_sprites/{taxi,cuoco,promemoria}/frame_00..23.png`.
+`tools/embed_assets.py` in this demo now derives all 120 sprites from the original
+`shared/assets/sprites/{taxi,cuoco,promemoria,parrucchiere,tabacchino}/frame_00..23.png`.
 Pillow 12.0.0 applies one common Lanczos resize into the native 428 × 428 logical
 Home stage, approximately 30% larger than the accepted 329px version. One common
 alpha-bounds union across all frames, plus a one-pixel
-margin, removes empty borders: the actual images are **288 × 293 at offset
-(70,43)** in that same stage. Every pose/outfit keeps the same crop and placement;
+margin, removes empty borders: the actual images are **296 × 313 at offset
+(66,43)** in that same stage. Every pose/outfit keeps the same crop and placement;
 body proportions and the hat/car/pencil positions are retained. The demo adapter
 applies the generated offset at native scale=256 after shared Home creation.
 
@@ -125,26 +167,25 @@ The converter reads `FALAFEL_COLOR_SAGE` from the shared theme header and compos
 alpha onto that flat background before RGB565 quantization. There is **no runtime
 alpha blending**. Theme/layout-header dependencies and generated preprocessor guards
 prevent a stale background rectangle when colors change. LZ4 4.4.5 creates raw
-blocks with LVGL v9's 12-byte compression header. Originals and simulator assets
-are unchanged; generated C stays in build output.
+blocks with LVGL v9's 12-byte compression header. The new source PNGs are kept byte-identical to the export; generated C stays in build output.
 
 LVGL's built-in LZ4/bin decoder is enabled; LodePNG is disabled. A **192 KiB decoded
 cache** retains one cropped frame across the 50-line partial draws; a new frame
 evicts the previous one. During replacement two decoded buffers may briefly
-coexist. Neither all 72 frames nor both full outfits are predecoded. The fixed
+coexist. Neither all 120 frames nor both full outfits are predecoded. The fixed
 flat layout places visible artwork inside the circular area, so disabling the
 software circular clip removes temporary ARGB layers without changing framing.
 The host regression asserts **zero temporary layer decoder opens** during turns.
 
 | Resource | Current sram-v5 build |
 | --- | ---: |
-| 72 RGB565/LZ4 sprites, 288 × 293 | 1,571,726 compressed bytes in flash |
-| One decoded cropped frame | 168,768 bytes, plus alignment/decoder metadata |
+| 120 RGB565/LZ4 sprites, 296 × 313 | 2,528,255 compressed bytes in flash |
+| One decoded cropped frame | 185,296 bytes, plus alignment/decoder metadata |
 | Cache budget | 196,608 bytes, one frame retained |
 | Adapter-owned partial RGB565 buffers | 2 × 480 × 50 × 2 = 96,000 bytes in internal SRAM, verified at startup |
 | Factory app partition | 0x10000..0xFFFFFF, 16,711,680 bytes |
-| Final `.bin` including sprites | 2,267,648 bytes (SRAM and PSRAM-control builds) |
-| Free app partition space | 14,444,032 bytes (86%) |
+| Final `.bin` including shared UI and sprites | 3,315,008 bytes (current SRAM build) |
+| Free app partition space | 13,396,672 bytes (80%) |
 
 The initial PNG version had 151 PNG decoder opens per turn and a user-reported
 ~20-second duration. The alpha/LZ4 version reduced that to 24 sprite decodes but
@@ -281,7 +322,7 @@ For offline reuse of an already fetched source, append
 
 Executed 2026-12-09: SRAM and PSRAM-control S3 builds/size checks PASS; normal
 host CTests **2/2** and ASan/UBSan CTests **2/2** PASS. The graphical integration
-retains all 72 decoder hashes, six 24-step turns, busy/bounds/rear-outfit policy,
+retains all 120 decoder hashes, ten 24-step turns, busy/bounds/rear-outfit policy,
 large-layout fonts/circle/gap checks, one-frame cache and zero temporary layers.
 With double buffers and panel rounding, host turns remain at 105 flushes/~4.25 MB
 below the 5 MiB guard. Timing tests use synthetic ticks, including delayed flushes;
@@ -366,7 +407,7 @@ Do not use the C6 port/build. The agent has performed no flash, erase, serial
 monitor, commit or push; the user reports running initial, alpha/LZ4, small opaque-v3 and large-v4 builds.
 
 Check USB boot and the 8 MiB PSRAM memory-test result, upright Home/color order,
-all three complete outfits and circular clipping. Swipe left twice/right twice,
+all five complete outfits and circular clipping. Swipe left four times/right four times,
 try boundary/vertical/busy gestures, and confirm correct touch axes. Record turn
 durations, heap minima/largest PSRAM blocks over repeated swipes, stack margin,
 display tearing and cold USB power-cycle behavior. The 280 ms target, panel/touch

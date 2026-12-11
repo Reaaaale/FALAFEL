@@ -39,8 +39,9 @@ The shared GUI exposes `falafel_gui_menu_button_pressed()` for a debounced
 physical menu press, invoked on the LVGL task after GUI creation, never from an
 ISR. The simulator maps F2 to this hook and Home has no touch Menu control.
 This firmware does not yet initialize LVGL or configure an S3 button GPIO.
-Select the final board/pin and implement polarity, pull-up, debounce and event
-delivery during S3 GUI integration; no physical button validation is claimed.
+The separate [S3 UI demo](../experiments/esp32s3-graphics/README.md) now implements
+Key3/GPIO18 Settings/Menu input, shared Settings/Sudoku and isolated UI-only NVS.
+Those components are not part of this C6 firmware; no physical validation is claimed.
 
 ## Isolated installation
 
